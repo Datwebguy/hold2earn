@@ -17,7 +17,7 @@ Deposit a Base tokenized stock; the product places it as concentrated liquidity 
 | 4 | Concentrated liquidity position in a range above price | Done, single-sided so no USDC needed | `lib/clmath.ts` |
 | 5 | Show range, collateral, estimated fees, upside given up, downside kept | Done | `Builder.tsx` terms panel + payoff table |
 | 6 | Fees accrue while price is in the range | Done, with the honest caveat that fees accrue only inside the range | `Positions.tsx` |
-| 7 | Optional long/short on one key company number, same screen | Done offchain-first (see 5) | `KpiView.tsx` |
+| 7 | Long/short on one key company number (quarterly revenue), same screen | Built as a scalar market contract, testnet first (see 5) | `KpiView.tsx` |
 | 8 | Close any time, get stock + fees | Done (decrease + collect + burn, one tx) | `Positions.tsx` |
 
 ## 3. What the product must show (from Base's guidance, RESOURCES.md)
@@ -29,14 +29,17 @@ Premium/fees earned, collateral, maximum obligation, upside given up, downside k
 - No complex portfolio builder, no multi-chain, no multi-market platform.
 - No extra features beyond this plan ("do not invent features that make the product harder to explain or demo").
 
-## 5. The optional view (ARCHITECTURE.md: "offchain-first, must not complicate the core flow")
-- **Metric:** quarterly revenue vs analyst consensus (one number per stock).
-- **Action:** Long (beats) or Short (misses). Stored on the user's device; nothing staked; not presented as a market.
-- **Why offchain:** research found no existing Base primitive for company-KPI markets. Proto, the one named in the docs, is Solana-only and in beta, so we link to it rather than pretend.
-- **Data:** snapshot from Yahoo Finance via Firecrawl, 14 stocks, dated. Marvell omitted because its source record was inconsistent.
+## 5. Long/short on company revenue (Proto-style scalar market)
+- **Metric:** one company's reported quarterly revenue. Entry level = analyst consensus when the market is created.
+- **Trade:** go Long or Short with USDC collateral and 1x to 5x leverage. Payoff is linear in how far the reported number lands from entry (clamped to ±20%), so max leverage 5x means you can never lose more than your collateral. No liquidation needed.
+- **Settlement:** longs and shorts net against each other on the matched amount, no house, no fee. The owner posts the number reported to the SEC (EDGAR, free). If no result within 10 days, everyone is refunded.
+- **Funding it:** the fees earned from the liquidity position can be used as collateral.
+- **Contract:** `contracts/src/KpiMarket.sol`, 9 tests including a randomized solvency test.
+- **Rollout:** Base Sepolia first (free test USDC from the in-app faucet), then Base mainnet once the full flow is tested.
+- **Not yet:** price discovery before the print, early exit, SpaceX / SK hynix markets.
 
 ## 6. Technical shape (ARCHITECTURE.md)
-Next.js + wagmi/viem on Base. Aerodrome Slipstream concentrated liquidity (the pools that hold the stock liquidity; verified). No custom contracts. Position = standard NFPM NFT in the user's wallet.
+Next.js + wagmi/viem on Base. Aerodrome Slipstream concentrated liquidity (the pools that hold the stock liquidity; verified). Liquidity position = standard NFPM NFT in the user's wallet. One custom contract: `KpiMarket` for the revenue long/short.
 
 Verified onchain (not assumed): CLFactory `0x9CB2…7a76`; NFPM `0x4857…c60b` (`factory()` matches); stock is always `token1`; mint of 10 NVDAc used 0 USDC; close returns the stock. Fee is dynamic and about 2–5 bps (GeckoTerminal shows it 10x too high).
 

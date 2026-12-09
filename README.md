@@ -2,7 +2,7 @@
 
 **Put your Base tokenized stocks to work.** Deposit a Coinbase tokenized stock (NVDAc, GOOGLc, AAPLc, …). Hold 2 Earn lists it as concentrated liquidity in a price range *above* today's price. While the stock trades below the range you keep every share. When traders push the price through your range you earn swap fees. Close any time and get your stock (and any fees) back.
 
-Built for **Base Stocks Maxxing → Programmable Stock Markets** (an options-income-desk primitive built from concentrated liquidity, in the spirit of Panoptic perpetual covered calls). No custom contracts, no custody, no liquidation.
+Built for **Base Stocks Maxxing → Programmable Stock Markets** (an options-income-desk primitive built from concentrated liquidity, in the spirit of Panoptic perpetual covered calls). The liquidity side has no custody and no liquidation. Earned fees can then be used to go long or short a company's reported revenue in a scalar market (`contracts/KpiMarket.sol`), tested on Base Sepolia first, then Base mainnet.
 
 ## How it works
 
