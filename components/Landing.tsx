@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Brand";
+import { StockMarquee } from "@/components/StockMarquee";
 import { MeshGradient } from "@paper-design/shaders-react";
 
 const faqs: [string, string][] = [
@@ -84,7 +85,12 @@ export function Landing() {
         </div>
       </section>
 
-      <div className="relative mx-auto max-w-6xl px-5 pt-20">
+      <section className="py-10">
+        <div className="mb-5 text-center text-xs font-bold tracking-[0.16em] text-[var(--lp-mute)] uppercase">Earn on the stocks you know</div>
+        <StockMarquee />
+      </section>
+
+      <div className="relative mx-auto max-w-6xl px-5 pt-12">
         {/* Trust row */}
         <section className="reveal grid grid-cols-2 gap-4 pb-24 md:grid-cols-4">
           {[

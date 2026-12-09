@@ -88,3 +88,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 .hero-in { animation: hero-in .9s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes hero-in { from { opacity: 0; transform: translateY(24px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }
+.marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee__track { animation: marquee 45s linear infinite; }
+.marquee:hover .marquee__track { animation-play-state: paused; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
