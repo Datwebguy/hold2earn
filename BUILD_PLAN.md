@@ -30,7 +30,7 @@ Premium/fees earned, collateral, maximum obligation, upside given up, downside k
 - No extra features beyond this plan ("do not invent features that make the product harder to explain or demo").
 
 ## 5. The optional view (ARCHITECTURE.md: "offchain-first, must not complicate the core flow")
-- **Metric:** next-quarter revenue vs analyst consensus (one number per stock).
+- **Metric:** quarterly revenue vs analyst consensus (one number per stock).
 - **Action:** Long (beats) or Short (misses). Stored on the user's device; nothing staked; not presented as a market.
 - **Why offchain:** research found no existing Base primitive for company-KPI markets. Proto, the one named in the docs, is Solana-only and in beta, so we link to it rather than pretend.
 - **Data:** snapshot from Yahoo Finance via Firecrawl, 14 stocks, dated. Marvell omitted because its source record was inconsistent.
