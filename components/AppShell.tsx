@@ -78,7 +78,7 @@ export function AppShell() {
         )}
 
         <p className="mt-8 px-2 text-center text-[11px] leading-relaxed text-mute">
-          Not for US or sanctioned regions. Tokenized stocks are issued by Coinbase with no voting rights. Not investment advice. <Link href="/learn" className="underline">How it works</Link>
+          Not for US users · Not investment advice · <Link href="/learn" className="underline">How it works</Link>
         </p>
       </main>
     </div>

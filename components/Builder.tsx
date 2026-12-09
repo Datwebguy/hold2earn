@@ -94,7 +94,6 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
 
   const usdIn = amountNum * live.priceUsd;
   const perDay = terms?.feesPerDayInRangeUsd ?? 0;
-  const poolPct = market.tvlUsd > 0 ? ((market.volume24hUsd * (market.feePips / 1e6)) / market.tvlUsd) * 100 : 0;
   const sellFrom = live.priceUsd * (1 + preset.lowerPct / 100);
   const sellTo = live.priceUsd * (1 + preset.upperPct / 100);
 
@@ -116,14 +115,14 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
         </div>
         <div className="mt-1 flex justify-between text-sm text-mute num">
           <span>{usd(usdIn)}</span>
-          <span>1 {market.symbol.replace(/c$/, "")} = {usd(live.priceUsd)}</span>
+          <span>{usd(live.priceUsd)}</span>
         </div>
       </div>
 
       {/* Sell range, drawn */}
       <div className="mt-2 well">
         <div className="flex items-center justify-between text-sm text-mute">
-          <span>Sell only if it rises</span>
+          <span>Sell range</span>
           <span className="num font-semibold text-fg">{usd(sellFrom)} – {usd(sellTo)}</span>
         </div>
         <RangeBar lower={preset.lowerPct} upper={preset.upperPct} />
@@ -137,15 +136,11 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       </div>
 
       {/* You earn */}
-      <div className="mt-2 well earn-well">
-        <div className="text-sm text-mute">While the price is in your range</div>
-        <div className="mt-1 whitespace-nowrap text-3xl font-bold text-earn num">
-          {terms ? `~${usd(perDay)}` : "$0"}<span className="text-base font-semibold text-mute"> / day in fees</span>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-3 text-xs text-mute">
-          <span>Right now it&apos;s below your range, so you earn <b className="text-fg">$0</b> and keep every share.</span>
-        </div>
-        <p className="mt-1 text-xs text-mute num">Pool paid {poolPct.toFixed(2)}% in fees over 24h. Past fees don&apos;t promise future ones.</p>
+      <div className="mt-2 well earn-well flex items-center justify-between gap-3">
+        <span className="text-sm text-mute">Est. fees</span>
+        <span className="whitespace-nowrap text-2xl font-bold text-earn num" title="Only while the price is inside your range. Past fees don't promise future ones.">
+          {terms ? `~${usd(perDay)}` : "$0"}<span className="text-sm font-semibold text-mute"> /day in range</span>
+        </span>
       </div>
 
       <button
@@ -169,7 +164,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
 
       <details className="group mt-3 rounded-2xl px-2">
         <summary className="flex cursor-pointer list-none items-center justify-between py-2 text-sm font-bold text-mute hover:text-fg">
-          {terms ? "Full terms and what if it moves" : "Risks"}
+          Details
           <span className="transition-transform group-open:rotate-180">⌄</span>
         </summary>
         {terms && (
@@ -237,7 +232,6 @@ function RangeBar({ lower, upper }: { lower: number; upper: number }) {
       <div className="range-band absolute top-4 h-4 rounded-full" style={{ left: `${x(lower)}%`, width: `${x(upper) - x(lower)}%` }} />
       <div className="absolute top-2 h-8 w-[3px] -translate-x-1/2 rounded-full bg-fg" style={{ left: `${x(0)}%` }} />
       <span className="absolute top-10 -translate-x-1/2 text-[11px] font-bold text-fg" style={{ left: `${x(0)}%` }}>Now</span>
-      <span className="absolute top-10 -translate-x-1/2 text-[11px] font-bold text-earn" style={{ left: `${(x(lower) + x(upper)) / 2}%` }}>Earns here</span>
     </div>
   );
 }
