@@ -87,7 +87,7 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
           const sim = await pc!.simulateContract({ account: address!, address: NFPM, abi: nfpmAbi, functionName: "collect", args: [{ tokenId: id, recipient: address!, amount0Max: maxUint128, amount1Max: maxUint128 }] });
           fees0 = sim.result[0];
           fees1 = sim.result[1];
-        } catch {}
+        } catch { /* best effort: ignore */ }
         out.push({ tokenId: id, stock: p[3], tickSpacing: p[4], tickLower: p[5], tickUpper: p[6], liquidity: p[7], currentTick: Number(slots[i][1]), fees0, fees1 });
       }
       return out;

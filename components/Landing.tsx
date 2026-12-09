@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Brand";
 import { StockMarquee } from "@/components/StockMarquee";
-import { MeshGradient } from "@paper-design/shaders-react";
+import dynamic from "next/dynamic";
+
+// The animated background is WebGL and heavy: load it after the page is interactive, over a plain gradient.
+const MeshGradient = dynamic(() => import("@paper-design/shaders-react").then((m) => m.MeshGradient), { ssr: false });
 
 const faqs: [string, string][] = [
   ["What is Hold 2 Earn?", "A way to earn fees on tokenized stocks you already own, then turn those fees into more of the same stock. You deposit a stock, choose how far above today's price you'd be happy to sell, and it earns fees from traders while you hold."],
@@ -46,18 +49,25 @@ function useReveal() {
 export function Landing() {
   useReveal();
   const [open, setOpen] = useState<number | null>(0);
+  const [shader, setShader] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => setShader(true), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
 
   return (
     <main className="lp">
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
-        <MeshGradient
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#0a1240,#0052ff_55%,#14d99a)]" />
+        {shader && <MeshGradient
           className="absolute inset-0 -z-10 h-full w-full"
           colors={["#0a1240", "#0052ff", "#4a5dff", "#14d99a", "#061a3a"]}
           distortion={0.85}
           swirl={0.6}
           grainOverlay={0.06}
           speed={0.35}
-        />
+        />}
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(5,10,40,.55))]" />
         <div className="mx-auto w-full max-w-6xl px-5">
           <header className="navbar mt-4 !border-white/20 !bg-white/10 text-white">

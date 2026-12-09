@@ -68,7 +68,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 .lp-zone { position: absolute; top: 18%; bottom: 18%; left: 56%; width: 28%; border-radius: 18px; background: linear-gradient(180deg, rgba(0, 82, 255, 0.16), rgba(0, 82, 255, 0.06)); border: 1.5px dashed rgba(0, 82, 255, 0.5); animation: lp-zone 11s ease-in-out infinite alternate; }
 .lp-fee { position: absolute; bottom: 14%; font-size: 0.75rem; font-weight: 800; color: #0a9a5c; background: #e6faf1; border-radius: 999px; padding: 0.15rem 0.5rem; opacity: 0; animation: lp-fee 3.2s ease-out infinite; }
 @keyframes lp-drift { 0% { left: 6%; } 100% { left: 94%; } }
-@keyframes lp-zone { 0%, 38% { filter: saturate(0.6); } 55%, 80% { filter: saturate(1.5); } 100% { filter: saturate(0.6); } }
+@keyframes lp-zone { 0%, 38% { opacity: 0.55; } 55%, 80% { opacity: 1; } 100% { opacity: 0.55; } }
 @keyframes lp-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
 @keyframes lp-fee { 0% { transform: translateY(8px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
 @keyframes lp-breathe { from { transform: translateY(0) scale(1); opacity: 0.9; } to { transform: translateY(14px) scale(1.06); opacity: 1; } }
@@ -78,7 +78,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 
 .lp-scene { position: relative; overflow: hidden; border-radius: 44% 30% 40% 26% / 34% 30% 36% 30%; background: linear-gradient(140deg, #0b1030, #11206b 55%, #063b33); box-shadow: 0 40px 100px rgba(10, 40, 160, .28); transform: rotate(2deg); }
 .lp-scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 75% 18%, rgba(20, 217, 154, .35), transparent 26%), radial-gradient(circle at 25% 80%, rgba(0, 82, 255, .55), transparent 32%); }
-.lp-scene__grid { position: absolute; inset: 0; opacity: .25; background-image: linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px); background-size: 44px 44px; transform: perspective(500px) rotateX(58deg) translateY(38%); transform-origin: center bottom; animation: grid-move 6s linear infinite; }
+.lp-scene__grid { position: absolute; inset: 0; opacity: .25; background-image: linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px); background-size: 44px 44px; transform: perspective(500px) rotateX(58deg) translateY(38%); transform-origin: center bottom; }
 .lp-scene > .relative { transform: rotate(-2deg); }
 @keyframes grid-move { from { background-position: 0 0; } to { background-position: 0 44px; } }
 .lp-cta { color: #fff; background: linear-gradient(135deg, #0b1240, #0f1d6b 46%, #063b33); position: relative; overflow: hidden; }

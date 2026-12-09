@@ -36,7 +36,7 @@ async function fetchDexStats(addrs: string[]): Promise<Map<string, Dex>> {
       if (!r.ok) continue;
       const pairs = (await r.json()) as any[];
       for (const p of pairs) map.set(String(p.pairAddress).toLowerCase(), { pair: p.pairAddress, tvl: p.liquidity?.usd ?? 0, vol24: p.volume?.h24 ?? 0 });
-    } catch {}
+    } catch { /* retry next call */ }
   }
   return map;
 }
@@ -47,7 +47,7 @@ async function historical<T extends { status: string }[]>(read: () => Promise<T>
     try {
       const r = await read();
       if (r.some((x) => x.status === "success")) return r;
-    } catch {}
+    } catch { /* retry next call */ }
     await new Promise((res) => setTimeout(res, 400 * (i + 1)));
   }
   return null;

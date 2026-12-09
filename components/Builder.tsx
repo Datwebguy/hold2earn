@@ -52,7 +52,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
   let raw = 0n;
   try {
     raw = amount ? parseUnits(amount, market.decimals) : 0n;
-  } catch {}
+  } catch { /* best effort: ignore */ }
   const amountNum = Number(amount) || 0;
   const bal = balance.data ?? 0n;
   const insufficient = isConnected && raw > bal;
