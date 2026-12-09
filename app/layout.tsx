@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { Manrope, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+
+const head = Space_Grotesk({ subsets: ["latin"], variable: "--font-head", weight: ["500", "600", "700"] });
+const body = Manrope({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: "Hold 2 Earn · Hold stocks. Earn fees.",
@@ -11,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${head.variable} ${body.variable}`}>
       <body>
         <Providers>{children}</Providers>
       </body>

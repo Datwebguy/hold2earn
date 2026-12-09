@@ -74,7 +74,7 @@ export function KpiView({ market }: { market: Market }) {
             Earning on your {market.symbol} above. Also call whether {k.name}&apos;s quarterly revenue beats or misses analysts{view ? ` · your view: ${view.side.toUpperCase()}` : ""}.
           </p>
         </div>
-        <button className="btn border border-line text-white hover:bg-panel-2" onClick={() => toggle(true)}>Add a view</button>
+        <button className="btn border border-line text-fg hover:bg-panel-2" onClick={() => toggle(true)}>Add a view</button>
       </section>
     );
   }
@@ -126,10 +126,10 @@ export function KpiView({ market }: { market: Market }) {
       </dl>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => choose("long")} disabled={reported} className={`btn border ${view?.side === "long" ? "border-earn bg-earn/15 text-earn" : "border-line text-white hover:bg-panel-2"}`}>
+        <button onClick={() => choose("long")} disabled={reported} className={`btn border ${view?.side === "long" ? "border-earn bg-earn/15 text-earn" : "border-line text-fg hover:bg-panel-2"}`}>
           Long · beats consensus
         </button>
-        <button onClick={() => choose("short")} disabled={reported} className={`btn border ${view?.side === "short" ? "border-loss bg-loss/15 text-loss" : "border-line text-white hover:bg-panel-2"}`}>
+        <button onClick={() => choose("short")} disabled={reported} className={`btn border ${view?.side === "short" ? "border-loss bg-loss/15 text-loss" : "border-line text-fg hover:bg-panel-2"}`}>
           Short · misses consensus
         </button>
       </div>

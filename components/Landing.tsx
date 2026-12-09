@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/Brand";
 
 const faqs: [string, string][] = [
   ["What is Hold 2 Earn?", "A way to earn fees on tokenized stocks you already own. You deposit a stock, choose how far above today's price you'd be happy to sell, and it earns fees from traders while you hold."],
@@ -39,15 +40,6 @@ function useReveal() {
   }, []);
 }
 
-function Logo() {
-  return (
-    <a href="/" className="flex items-center gap-2.5 font-extrabold">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--lp-blue)] text-lg text-white">H</span>
-      <span className="text-lg">Hold 2 Earn</span>
-    </a>
-  );
-}
-
 function RangeIllustration() {
   return (
     <div className="lp-card lp-float relative overflow-hidden p-5 sm:p-7" aria-label="Illustration of a price moving through your range">
@@ -81,7 +73,7 @@ export function Landing() {
     <div className="lp">
       <div className="lp-glow" />
       <div className="relative mx-auto max-w-6xl px-5">
-        <header className="flex items-center justify-between py-5">
+        <header className="navbar mt-4">
           <Logo />
           <nav className="flex items-center gap-2">
             <a href="#how" className="hidden px-3 text-sm font-semibold text-[var(--lp-mute)] hover:text-[var(--lp-ink)] sm:block">How it works</a>
@@ -91,15 +83,15 @@ export function Landing() {
         </header>
 
         {/* Hero */}
-        <section className="grid items-center gap-10 pb-20 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
+        <section className="grid items-center gap-10 pb-24 pt-16 md:grid-cols-[1fr_1.05fr] md:pt-24">
           <div>
             <div className="reveal lp-eyebrow">Tokenized stocks · Base</div>
-            <h1 className="reveal mt-4 text-5xl leading-[1.02] font-extrabold md:text-7xl" style={{ ["--d" as string]: "80ms" }}>
+            <h1 className="reveal mt-4 text-6xl leading-[0.95] font-bold lg:text-[88px]" style={{ ["--d" as string]: "80ms" }}>
               Hold stocks.
               <br />
-              <span className="text-[var(--lp-blue)]">Earn fees.</span>
+              <span className="highlight mt-3">Earn fees.</span>
             </h1>
-            <p className="reveal mt-5 max-w-xl text-lg text-[var(--lp-mute)]" style={{ ["--d" as string]: "160ms" }}>
+            <p className="reveal mt-8 max-w-xl text-lg text-[var(--lp-mute)]" style={{ ["--d" as string]: "160ms" }}>
               Put the tokenized stocks you already own to work. They earn fees while you keep holding them, and you can take them back any time.
             </p>
             <div className="reveal mt-8 flex flex-wrap gap-3" style={{ ["--d" as string]: "240ms" }}>
@@ -107,8 +99,11 @@ export function Landing() {
               <a href="#how" className="lp-pill lp-pill-ghost">How it works</a>
             </div>
           </div>
-          <div className="reveal" style={{ ["--d" as string]: "200ms" }}>
-            <RangeIllustration />
+          <div className="reveal lp-scene" style={{ ["--d" as string]: "200ms" }}>
+            <div className="lp-scene__grid" />
+            <div className="relative z-10 p-6 sm:p-10">
+              <RangeIllustration />
+            </div>
           </div>
         </section>
 
@@ -130,7 +125,7 @@ export function Landing() {
         {/* How it works */}
         <section id="how" className="pb-24">
           <div className="reveal lp-eyebrow">How it works</div>
-          <h2 className="reveal mt-3 max-w-2xl text-4xl leading-tight font-extrabold md:text-5xl">
+          <h2 className="reveal mt-3 max-w-2xl text-4xl leading-tight font-bold md:text-6xl">
             Deposit once.
             <br />
             Earn while you hold.
@@ -149,7 +144,7 @@ export function Landing() {
         {/* Terms */}
         <section className="pb-24">
           <div className="reveal lp-eyebrow">Before you sign</div>
-          <h2 className="reveal mt-3 max-w-2xl text-4xl leading-tight font-extrabold md:text-5xl">
+          <h2 className="reveal mt-3 max-w-2xl text-4xl leading-tight font-bold md:text-6xl">
             Know exactly what
             <br />
             you&apos;re agreeing to.
@@ -169,7 +164,7 @@ export function Landing() {
           <div className="lp-card reveal grid items-center gap-8 p-8 md:grid-cols-[1.2fr_1fr] md:p-12">
             <div>
               <div className="lp-eyebrow">Your view</div>
-              <h2 className="mt-3 text-4xl leading-tight font-extrabold md:text-5xl">Back your view on the company.</h2>
+              <h2 className="mt-3 text-4xl leading-tight font-bold md:text-6xl">Back your view on the company.</h2>
               <p className="mt-4 max-w-lg text-lg text-[var(--lp-mute)]">
                 Think a company will beat or miss what analysts expect for its quarterly revenue? Call it, right next to your earning position. It is optional and never gets in the way.
               </p>
@@ -184,7 +179,7 @@ export function Landing() {
         {/* FAQ */}
         <section id="faq" className="pb-24">
           <div className="reveal lp-eyebrow">Common questions</div>
-          <h2 className="reveal mt-3 text-4xl leading-tight font-extrabold md:text-5xl">A few good questions.</h2>
+          <h2 className="reveal mt-3 text-4xl leading-tight font-bold md:text-6xl">A few good questions.</h2>
           <div className="mt-8 max-w-3xl space-y-3">
             {faqs.map(([q, a], i) => (
               <div key={q} className="reveal lp-card overflow-hidden" style={{ ["--d" as string]: `${i * 40}ms` }}>
@@ -204,7 +199,7 @@ export function Landing() {
 
         {/* Closing CTA */}
         <section className="pb-20">
-          <div className="reveal rounded-[32px] bg-[var(--lp-ink)] p-10 text-center text-white md:p-16">
+          <div className="reveal lp-cta rounded-[32px] p-10 text-center text-white md:p-16">
             <h2 className="mx-auto max-w-2xl text-4xl leading-tight font-extrabold md:text-6xl">Your stocks are sitting still.</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/70">Put them to work and keep holding.</p>
             <a href="/app" className="lp-pill lp-pill-primary mt-8">Launch app →</a>
