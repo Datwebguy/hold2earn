@@ -96,3 +96,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 
 .no-scrollbar{scrollbar-width:none}
 .no-scrollbar::-webkit-scrollbar{display:none}
+.sheet-in { animation: sheet-in .28s var(--ease) both; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.well { border-radius: 22px; background: var(--color-panel-2); padding: 16px; }
+.earn-card { border-radius: 32px; background: #fff; padding: 10px; box-shadow: 0 30px 80px rgba(20,30,90,.12), 0 0 0 1px rgba(20,30,90,.05); }
+.earn-well { background: linear-gradient(135deg, rgba(20,217,154,.10), rgba(74,93,255,.06)); }
+.range-band { background: var(--grad); box-shadow: 0 6px 18px rgba(20,217,154,.35); transition: left .35s var(--ease), width .35s var(--ease); }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConnect, useConnection, useDisconnect, useSwitchChain } from "wagmi";
 import { base } from "wagmi/chains";
 import { short } from "@/lib/format";
@@ -11,6 +11,11 @@ export function WalletButton() {
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const o = () => setOpen(true);
+    window.addEventListener("h2e:connect", o);
+    return () => window.removeEventListener("h2e:connect", o);
+  }, []);
 
   if (isConnected && address) {
     const wrong = chainId !== base.id;
@@ -31,7 +36,7 @@ export function WalletButton() {
   return (
     <div className="relative">
       <button className="btn btn-primary !py-2 text-sm" onClick={() => setOpen((o) => !o)} disabled={isPending}>
-        {isPending ? "Connecting…" : "Connect wallet"}
+        {isPending ? "Connecting…" : "Connect"}
       </button>
       {open && (
         <div className="card absolute right-0 z-20 mt-2 w-56 p-2 shadow-2xl">

@@ -64,7 +64,7 @@ export function Landing() {
             <nav className="flex items-center gap-2">
               <a href="#how" className="hidden px-3 text-sm font-semibold text-white/75 hover:text-white sm:block">How it works</a>
               <a href="#faq" className="hidden px-3 text-sm font-semibold text-white/75 hover:text-white sm:block">FAQ</a>
-              <a href="/app" className="lp-pill !bg-white !py-2.5 text-sm !text-[#0a1240]">Launch app</a>
+              <a href="/" className="lp-pill !bg-white !py-2.5 text-sm !text-[#0a1240]">Launch app</a>
             </nav>
           </header>
         </div>
@@ -79,7 +79,7 @@ export function Landing() {
             Your stocks earn while you keep them. Take them back any time.
           </p>
           <div className="hero-in mt-10 flex flex-wrap justify-center gap-3" style={{ animationDelay: "360ms" }}>
-            <a href="/app" className="lp-pill !bg-white !text-[#0a1240] shadow-2xl">Launch app →</a>
+            <a href="/" className="lp-pill !bg-white !text-[#0a1240] shadow-2xl">Launch app →</a>
             <a href="#how" className="lp-pill border border-white/30 bg-white/10 text-white backdrop-blur">How it works</a>
           </div>
         </div>
@@ -186,7 +186,7 @@ export function Landing() {
           <div className="reveal lp-cta rounded-[32px] p-10 text-center text-white md:p-16">
             <h2 className="mx-auto max-w-2xl text-4xl leading-tight font-extrabold md:text-6xl">Your stocks are sitting still.</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/70">Put them to work and keep holding.</p>
-            <a href="/app" className="lp-pill lp-pill-primary mt-8">Launch app →</a>
+            <a href="/" className="lp-pill lp-pill-primary mt-8">Launch app →</a>
           </div>
         </section>
 
