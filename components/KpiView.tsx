@@ -92,7 +92,7 @@ export function KpiView({ market, prefill = 0 }: { market: Market; prefill?: num
     return <section className="earn-card !p-4" aria-label="Long or short">{header}<p className="mt-3 text-sm text-mute">Market opens soon.</p></section>;
   }
 
-  async function send(fn: "open" | "claim") {
+  async function send(fn: "open" | "claim" | "cancel") {
     if (!address || !pc) return;
     setErr(""); setBusy(true);
     try {
@@ -186,6 +186,7 @@ export function KpiView({ market, prefill = 0 }: { market: Market; prefill?: num
         <div className="mt-3 rounded-2xl bg-panel-2 px-4 py-3 text-sm num">
           <div className="flex justify-between"><span className="text-mute">Your {mySide === 1 ? "long" : "short"}</span><b>{usd(myCollateral)} · {Number(myNotional / (myCollateral || 1n))}×</b></div>
           <div className="flex justify-between"><span className="text-mute">Exposure</span><span>{usd(myNotional, 0)}</span></div>
+          {isOpen && <button className="mt-2 w-full text-center text-sm font-semibold text-base" disabled={busy} onClick={() => (wrongChain ? switchChain({ chainId: KPI_CHAIN.id }) : send("cancel"))}>Cancel and get {usd(myCollateral)} back</button>}
           {waiting && <div className="mt-1 text-xs text-mute">Locked until the report.</div>}
           {resolved && (
             <>

@@ -56,6 +56,7 @@ contract KpiMarket {
     event Opened(uint256 indexed id, address indexed user, Side side, uint256 collateral, uint256 notional);
     event Resolved(uint256 indexed id, uint256 actual, int256 moveBps, Side winner, uint256 transferAmount);
     event Voided(uint256 indexed id);
+    event Cancelled(uint256 indexed id, address indexed user, uint256 amount);
     event Claimed(uint256 indexed id, address indexed user, uint256 amount);
     event ResolverChanged(address indexed resolver);
 
@@ -126,6 +127,20 @@ contract KpiMarket {
 
         _pull(msg.sender, collateral);
         emit Opened(id, msg.sender, side, collateral, notional);
+    }
+
+    /// @notice Leave before the report date: full collateral back, nothing lost (no live price exists to settle against yet).
+    function cancel(uint256 id) external nonReentrant {
+        Market storage m = _markets[id];
+        Position storage p = positionOf[id][msg.sender];
+        if (m.state != State.Open || block.timestamp >= m.closeTime) revert TooLate();
+        if (p.collateral == 0) revert NothingToClaim();
+        uint256 back = p.collateral;
+        if (p.side == Side.Long) { m.longNotional -= p.notional; m.longCollateral -= back; }
+        else { m.shortNotional -= p.notional; m.shortCollateral -= back; }
+        delete positionOf[id][msg.sender];
+        _push(msg.sender, back);
+        emit Cancelled(id, msg.sender, back);
     }
 
     function voidExpired(uint256 id) external {

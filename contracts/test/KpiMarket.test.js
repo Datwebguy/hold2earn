@@ -119,4 +119,18 @@ describe("KpiMarket (scalar)", () => {
       expect(await usdc.balanceOf(await km.getAddress())).to.be.gte(0n);
     }
   });
+
+  it("cancel before the report date: full refund, totals shrink, can re-enter; not after close", async () => {
+    await km.connect(a).open(0, LONG, U(100), 3);
+    await km.connect(b).open(0, SHORT, U(100), 2);
+    const before = await bal(usdc, a.address);
+    await km.connect(a).cancel(0);
+    expect((await bal(usdc, a.address)) - before).to.equal(U(100));
+    const m = await km.getMarket(0);
+    expect(m.longNotional).to.equal(0n); expect(m.longCollateral).to.equal(0n);
+    await expect(km.connect(a).cancel(0)).to.be.revertedWithCustomError(km, "NothingToClaim");
+    await km.connect(a).open(0, SHORT, U(50), 1);          // free to come back on either side
+    await warp(close + 1);
+    await expect(km.connect(b).cancel(0)).to.be.revertedWithCustomError(km, "TooLate");
+  });
 });
