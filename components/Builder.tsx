@@ -137,11 +137,9 @@ export function Builder({ market }: { market: Market }) {
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="card p-4">
         <button
-          className="btn btn-primary w-full text-base"
+          className="btn btn-primary mt-5 w-full text-base"
           disabled={ctaDisabled && isConnected && chainId === base.id}
           onClick={() => {
             if (isConnected && chainId !== base.id) return switchChain({ chainId: base.id });
@@ -204,9 +202,7 @@ export function Builder({ market }: { market: Market }) {
             </table>
           </div>
         </div>
-      ) : (
-        <div className="card p-5 text-sm text-mute">Enter an amount to see your terms.</div>
-      )}
+      ) : null}
 
       <details className="card group p-5">
         <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-extrabold">Risks <span className="text-xl text-base transition-transform group-open:rotate-45">+</span></summary>
