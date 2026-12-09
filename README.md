@@ -1,0 +1,64 @@
+# Hold 2 Earn
+
+**Put your Base tokenized stocks to work.** Deposit a Coinbase tokenized stock (NVDAc, GOOGLc, AAPLc, …). Hold 2 Earn lists it as concentrated liquidity in a price range *above* today's price. While the stock trades below the range you keep every share. When traders push the price through your range you earn swap fees. Close any time and get your stock (and any fees) back.
+
+Built for **Base Stocks Maxxing → Programmable Stock Markets** (an options-income-desk primitive built from concentrated liquidity, in the spirit of Panoptic perpetual covered calls). No custom contracts, no custody, no liquidation.
+
+## How it works
+
+| Step | What happens onchain |
+|---|---|
+| Pick a stock | App discovers every Coinbase B20 stock that has a USDC pool on Aerodrome Slipstream with real liquidity |
+| Choose a range | Presets at +1→4%, +3→10%, +8→25% above spot. The range is converted to ticks and guaranteed to sit entirely above price, so it needs **only the stock, zero USDC** |
+| Deposit | `approve(exact amount)` then `NonfungiblePositionManager.mint` (single-sided token1). You receive the position NFT |
+| Earn | Fees accrue only while price trades inside the range. Pending fees are read by simulating `collect` |
+| Close | `multicall[decreaseLiquidity, collect, burn]` in one transaction |
+
+Every deposit shows its terms on one screen: **range, collateral, fees (estimate), maximum obligation, upside given up, downside kept**, plus a payoff table versus simply holding (ex-fees) and the risks.
+
+### The honest economics
+- Out of range (price below your range) the position earns **nothing**. You simply still own the stock.
+- If the stock rallies through the range, the pool sells your tokens for USDC at prices inside the range. Above the range you hold only USDC and miss further upside. Ex-fees, the position never beats holding (this is tested: `tests/economics.test.ts`).
+- Fee income is an *estimate* from trailing 24h volume and the pool's dynamic fee; it is not a promise.
+
+## Verified onchain facts (Base mainnet)
+
+| Item | Value | How verified |
+|---|---|---|
+| Aerodrome Slipstream CLFactory | `0x9CB220581b91b0C83223012FE69688b92aD07a76` | Aero docs + `pool.factory()` |
+| NonfungiblePositionManager | `0x4857db576ee0e45f10525ec59527bfd10beec60b` | `NFPM.factory()` equals the CLFactory; `gauge.nft()` equals it |
+| USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` | Circle |
+| NVDAc / USDC pool | `0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC` (tickSpacing 10) | `getPool` |
+| Stock is always `token1` | B20 addresses start `0xb2…`, above USDC `0x83…` | by address sort order |
+
+Stocks, decimals, multipliers and NAV references come from Coinbase's public Tokenized Stocks API. Pools are discovered onchain via `CLFactory.getPool`.
+
+Lifecycle simulation on live state (`scripts/simulate-lifecycle.mts`, `eth_simulateV1`): mint of 10 NVDAc used exactly 10 NVDAc and 0 USDC; close returned 999,999,999 of 1,000,000,000 raw units (1-unit rounding).
+
+## Base tooling used
+- **Builder Codes (ERC-8021):** set `NEXT_PUBLIC_BUILDER_CODE`; the suffix is attached to every `approve`, `mint`, `collect` and `multicall` the app sends (`lib/attribution.ts`).
+- **Tokenized Stocks API** and **Chainlink NAV feeds** for token metadata, multipliers and a pool-vs-NAV sanity check.
+- Multipliers handled per the B20 integrator rules: settle in raw units, show share-equivalents.
+
+## Eligibility and compliance
+Coinbase tokenized stocks are for eligible persons outside the United States, and the contest excludes projects that enable trading for US users. `proxy.ts` returns HTTP 451 for US (and OFAC-sanctioned) countries using the host's country header. Not investment advice.
+
+## Run it
+```bash
+npm install
+cp .env.example .env.local   # set NEXT_PUBLIC_BASE_RPC and NEXT_PUBLIC_BUILDER_CODE
+npm run dev
+npm test                     # math + economics
+LIVE=1 npx vitest run tests/live.test.ts   # live market discovery
+node --experimental-strip-types scripts/simulate-lifecycle.mts   # mint + close on live state
+```
+
+## Layout
+- `lib/clmath.ts` tick/price/range/amount math (stock is token1, so higher USD = lower tick)
+- `lib/economics.ts` terms, payoff table, fee estimate, NAV check
+- `lib/markets.ts` live market discovery (server)
+- `components/Builder.tsx`, `components/Positions.tsx` the deposit and manage flows
+- `proxy.ts` geo-gate
+
+## Not in this version
+Long/short on a company KPI (optional in the spec) and gauge staking for AERO emissions. Staked positions forgo trading fees, so it would change the product's meaning; left out deliberately.
