@@ -17,7 +17,7 @@ Deposit a Base tokenized stock; the product places it as concentrated liquidity 
 | 4 | Concentrated liquidity position in a range above price | Done, single-sided so no USDC needed | `lib/clmath.ts` |
 | 5 | Show range, collateral, estimated fees, upside given up, downside kept | Done | `Builder.tsx` terms panel + payoff table |
 | 6 | Fees accrue while price is in the range | Done, with the honest caveat that fees accrue only inside the range | `Positions.tsx` |
-| 7 | Long/short on one key company number (quarterly revenue), same screen | Built as a scalar market contract, testnet first (see 5) | `KpiView.tsx` |
+| 7 | Use the fees: buy more of the same stock | Done: one button collects the USDC fees and swaps them into more of the stock (Slipstream router, one signature on smart wallets) | `Positions.tsx` |
 | 8 | Close any time, get stock + fees | Done (decrease + collect + burn, one tx) | `Positions.tsx` |
 
 ## 3. What the product must show (from Base's guidance, RESOURCES.md)
@@ -29,17 +29,13 @@ Premium/fees earned, collateral, maximum obligation, upside given up, downside k
 - No complex portfolio builder, no multi-chain, no multi-market platform.
 - No extra features beyond this plan ("do not invent features that make the product harder to explain or demo").
 
-## 5. Long/short on company revenue (Proto-style scalar market)
-- **Metric:** one company's reported quarterly revenue. Entry level = analyst consensus when the market is created.
-- **Trade:** go Long or Short with USDC collateral and 1x to 5x leverage. Payoff is linear in how far the reported number lands from entry (clamped to ±20%), so max leverage 5x means you can never lose more than your collateral. No liquidation needed.
-- **Settlement:** longs and shorts net against each other on the matched amount, no house, no fee. The owner posts the number reported to the SEC (EDGAR, free). If no result within 10 days, everyone is refunded.
-- **Funding it:** the fees earned from the liquidity position can be used as collateral.
-- **Contract:** `contracts/src/KpiMarket.sol`, 9 tests including a randomized solvency test.
-- **Rollout:** Base Sepolia first (free test USDC from the in-app faucet), then Base mainnet once the full flow is tested.
-- **Not yet:** price discovery before the print, early exit, SpaceX / SK hynix markets.
+## 5. What the fees are used for
+- Fees come in USDC. The button "Buy more <stock> with fees" collects them and swaps them into more of the same stock through the same Aerodrome pool. No new contract, no other traders needed.
+- Router verified onchain: `SwapRouter.factory()` equals the stock-pool factory; a simulated $5 swap on live Base returned stock (`scripts/sim-swap.js`).
+- **Parked, not shown in the app:** `contracts/KpiMarket.sol`, a Proto-style revenue long/short (tested, not deployed). It needs counterparties for liquidity, so it stays a future step.
 
 ## 6. Technical shape (ARCHITECTURE.md)
-Next.js + wagmi/viem on Base. Aerodrome Slipstream concentrated liquidity (the pools that hold the stock liquidity; verified). Liquidity position = standard NFPM NFT in the user's wallet. One custom contract: `KpiMarket` for the revenue long/short.
+Next.js + wagmi/viem on Base. Aerodrome Slipstream concentrated liquidity (the pools that hold the stock liquidity; verified). Liquidity position = standard NFPM NFT in the user's wallet. No custom contract is used by the app. `KpiMarket` (revenue long/short) is parked in `contracts/`.
 
 Verified onchain (not assumed): CLFactory `0x9CB2…7a76`; NFPM `0x4857…c60b` (`factory()` matches); stock is always `token1`; mint of 10 NVDAc used 0 USDC; close returns the stock. Fee is dynamic and about 2–5 bps (GeckoTerminal shows it 10x too high).
 

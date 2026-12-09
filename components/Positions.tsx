@@ -2,13 +2,14 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { encodeFunctionData, maxUint128 } from "viem";
+import { concat, encodeFunctionData, maxUint128 } from "viem";
 import { WalletButton } from "@/components/WalletButton";
-import { useConnection, usePublicClient, useWriteContract } from "wagmi";
-import { factoryAbi, nfpmAbi, poolAbi } from "@/lib/abis";
+import { useCapabilities, useConnection, usePublicClient, useSendCallsSync, useWriteContract } from "wagmi";
+import { base } from "wagmi/chains";
+import { erc20Abi, factoryAbi, nfpmAbi, poolAbi, routerAbi } from "@/lib/abis";
 import { DATA_SUFFIX } from "@/lib/attribution";
 import { amountsForLiquidity, rangeStatus, tickToUsd, USDC_DECIMALS } from "@/lib/clmath";
-import { CL_FACTORY, NFPM, USDC } from "@/lib/config";
+import { CL_FACTORY, NFPM, SWAP_ROUTER, USDC } from "@/lib/config";
 import { num, usd } from "@/lib/format";
 import type { Market } from "@/lib/types";
 
@@ -48,11 +49,14 @@ function Empty({ title, sub, children }: { title: string; sub: string; children?
   );
 }
 
-export function Positions({ markets, onStart, onCall }: { markets: Market[]; onStart?: () => void; onCall?: (symbol: string, usdcFees: number) => void }) {
+export function Positions({ markets, onStart }: { markets: Market[]; onStart?: () => void }) {
   const { address, isConnected } = useConnection();
   const pc = usePublicClient();
   const qc = useQueryClient();
   const { writeContractAsync } = useWriteContract();
+  const { sendCallsSyncAsync } = useSendCallsSync();
+  const caps = useCapabilities({ account: address, query: { enabled: !!address, retry: false } });
+  const atomic = ["supported", "ready"].includes((caps.data as any)?.[base.id]?.atomic?.status ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const bySymbol = new Map(markets.map((m) => [m.address.toLowerCase(), m]));
@@ -108,6 +112,37 @@ export function Positions({ markets, onStart, onCall }: { markets: Market[]; onS
     run(`c${p.tokenId}`, async () => {
       await pc!.simulateContract({ account: address!, address: NFPM, abi: nfpmAbi, functionName: "collect", args: [collectArgs(p.tokenId)] });
       return writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "collect", args: [collectArgs(p.tokenId)], dataSuffix: DATA_SUFFIX });
+    });
+
+  /** Collect the USDC fees, then swap them into more of the same stock (same pool). One signature on smart wallets. */
+  const buyMore = (p: Pos, dec: number) =>
+    run(`b${p.tokenId}`, async () => {
+      const amountIn = p.fees0;
+      const price = tickToUsd(p.currentTick, dec);
+      const minOut = BigInt(Math.floor((Number(amountIn) / 10 ** USDC_DECIMALS / price) * 10 ** dec * 0.98)); // 2% guard
+      const swap = {
+        tokenIn: USDC, tokenOut: p.stock, tickSpacing: p.tickSpacing, recipient: address!,
+        deadline: BigInt(Math.floor(Date.now() / 1000) + 20 * 60), amountIn, amountOutMinimum: minOut, sqrtPriceLimitX96: 0n,
+      } as const;
+      const tag = (d: `0x${string}`) => (DATA_SUFFIX ? concat([d, DATA_SUFFIX]) : d);
+      if (atomic) {
+        const res = await sendCallsSyncAsync({
+          calls: [
+            { to: NFPM, data: tag(encodeFunctionData({ abi: nfpmAbi, functionName: "collect", args: [collectArgs(p.tokenId)] })) },
+            { to: USDC, data: tag(encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [SWAP_ROUTER, amountIn] })) },
+            { to: SWAP_ROUTER, data: tag(encodeFunctionData({ abi: routerAbi, functionName: "exactInputSingle", args: [swap] })) },
+          ],
+          forceAtomic: true,
+        });
+        if (res.status !== "success") throw new Error("Did not go through.");
+        return res.receipts![res.receipts!.length - 1].transactionHash;
+      }
+      const h1 = await writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "collect", args: [collectArgs(p.tokenId)], dataSuffix: DATA_SUFFIX });
+      await pc!.waitForTransactionReceipt({ hash: h1 });
+      const h2 = await writeContractAsync({ address: USDC, abi: erc20Abi, functionName: "approve", args: [SWAP_ROUTER, amountIn], dataSuffix: DATA_SUFFIX });
+      await pc!.waitForTransactionReceipt({ hash: h2 });
+      await pc!.simulateContract({ account: address!, address: SWAP_ROUTER, abi: routerAbi, functionName: "exactInputSingle", args: [swap] });
+      return writeContractAsync({ address: SWAP_ROUTER, abi: routerAbi, functionName: "exactInputSingle", args: [swap], dataSuffix: DATA_SUFFIX });
     });
 
   const close = (p: Pos, dec: number) =>
@@ -167,11 +202,9 @@ export function Positions({ markets, onStart, onCall }: { markets: Market[]; onS
                   <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy || feeUsd <= 0} onClick={() => collect(p)}>
                     {busy === `c${p.tokenId}` ? "Collecting…" : "Collect fees"}
                   </button>
-                  {onCall && (
-                    <button className="btn btn-ghost !py-2 text-sm" onClick={() => onCall(sym, Number(p.fees0) / 10 ** USDC_DECIMALS)}>
-                      Long / short with fees →
-                    </button>
-                  )}
+                  <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy || Number(p.fees0) / 10 ** USDC_DECIMALS < 0.05} onClick={() => buyMore(p, dec)}>
+                    {busy === `b${p.tokenId}` ? "Buying…" : `Buy more ${sym} with fees`}
+                  </button>
                   <button className="btn btn-primary !py-2 text-sm" disabled={!!busy} onClick={() => close(p, dec)}>
                     {busy === `x${p.tokenId}` ? "Closing…" : "Close & withdraw"}
                   </button>

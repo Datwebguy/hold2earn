@@ -7,6 +7,8 @@ export const MULTICALL3 = getAddress("0xcA11bde05977b3631167028862bE2a173976CA11
 /** Aerodrome Slipstream (Aero) concentrated liquidity on Base - verified onchain:
  *  NFPM.factory() == CLFactory, pool.factory() == CLFactory, gauge.nft() == NFPM */
 export const CL_FACTORY = getAddress("0x9CB220581b91b0C83223012FE69688b92aD07a76");
+/** Slipstream SwapRouter for the same factory (router.factory() == CL_FACTORY, checked onchain; listed in Aero docs). */
+export const SWAP_ROUTER = getAddress("0x9Ee35Bf1bd69a03c6F0393582030fCe8Bb93D418");
 export const NFPM = getAddress("0x4857db576ee0e45f10525ec59527bfd10beec60b");
 
 export const TICK_SPACINGS = [10, 1, 50, 100, 200, 2000] as const;

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/Brand";
 import { Builder } from "@/components/Builder";
-import { KpiView } from "@/components/KpiView";
 import { Positions } from "@/components/Positions";
 import { StockPicker } from "@/components/StockPicker";
 import { WalletButton } from "@/components/WalletButton";
@@ -26,7 +25,6 @@ export function AppShell() {
   });
   const [picked, setPicked] = useState<string | undefined>();
   const [tab, setTab] = useState<Tab>("earn");
-  const [prefill, setPrefill] = useState(0);
   const markets = data ?? [];
   const selected = markets.find((m) => m.address === picked) ?? markets.find((m) => m.symbol === "NVDAc") ?? markets[0];
 
@@ -59,15 +57,12 @@ export function AppShell() {
             {isLoading || !selected ? (
               <div className="earn-card h-[480px] animate-pulse" />
             ) : (
-              <>
-                <Builder
+              <Builder
                   key={selected.address}
                   market={selected}
                   onConnect={connect}
                   picker={<StockPicker markets={markets} value={selected} onChange={(m) => setPicked(m.address)} />}
                 />
-                <KpiView key={`kpi-${selected.address}-${prefill}`} market={selected} prefill={prefill} />
-              </>
             )}
           </div>
         )}
@@ -77,12 +72,6 @@ export function AppShell() {
             <Positions
               markets={markets}
               onStart={() => setTab("earn")}
-              onCall={(symbol, usdcFees) => {
-                const m = markets.find((x) => x.symbol === symbol);
-                if (m) setPicked(m.address);
-                setPrefill(usdcFees);
-                setTab("earn");
-              }}
             />
           </div>
         )}
