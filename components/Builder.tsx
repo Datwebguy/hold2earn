@@ -101,12 +101,12 @@ export function Builder({ market }: { market: Market }) {
               Earn on {market.symbol} <span className="text-sm font-normal text-mute">· {market.name}</span>
             </h2>
             <p className="mt-1 text-sm text-mute">
-              Your {market.symbol} is placed as liquidity in a price range <b className="text-white">above</b> today’s price. You keep it while price is below the range, and earn fees whenever traders buy it inside the range.
+              Your {market.symbol} is offered for sale in a price range <b className="text-white">above</b> today’s price. You keep it while the price is below the range, and earn fees whenever traders buy it inside the range.
             </p>
           </div>
           <div className="text-right num">
             <div className="text-2xl font-bold">{usd(live.priceUsd)}</div>
-            <div className="text-xs text-mute">per token · pool price</div>
+            <div className="text-xs text-mute">per token · current price</div>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export function Builder({ market }: { market: Market }) {
               <span className="text-sm text-mute">{market.symbol}</span>
             </div>
             <span className="mt-1 block text-xs text-mute num">
-              ≈ {usd(amountNum * live.priceUsd)} · {num(amountNum * market.multiplier, 4)} share-equivalents (multiplier {num(market.multiplier, 6)})
+              ≈ {usd(amountNum * live.priceUsd)} · about {num(amountNum * market.multiplier, 4)} company shares
             </span>
           </label>
 
@@ -148,16 +148,16 @@ export function Builder({ market }: { market: Market }) {
         <div className="card p-5">
           <h3 className="mb-3 text-sm font-semibold tracking-wide text-mute uppercase">Your terms — read before you deposit</h3>
           <dl className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
-            <Term k="Your range" v={`${usd(terms.range.startUsd)} → ${usd(terms.range.endUsd)}`} sub={`${pct(terms.range.startPct, 1)} to ${pct(terms.range.endPct, 1)} vs today. Ticks ${terms.range.tickLower} to ${terms.range.tickUpper}.`} />
-            <Term k="Collateral" v={`${num(terms.collateralTokens, 4)} ${market.symbol} (${usd(terms.collateralUsd)})`} sub="Only the stock itself. No USDC, no borrowing, no liquidation." />
+            <Term k="Your range" v={`${usd(terms.range.startUsd)} → ${usd(terms.range.endUsd)}`} sub={`${pct(terms.range.startPct, 1)} to ${pct(terms.range.endPct, 1)} vs today.`} />
+            <Term k="Collateral" v={`${num(terms.collateralTokens, 4)} ${market.symbol} (${usd(terms.collateralUsd)})`} sub="Only the stock itself. No dollars needed, no borrowing, no forced sale." />
             <Term
               k="Fees earned (estimate)"
               v={`~${usd(terms.feesPerDayInRangeUsd)} / day`}
-              sub={`${terms.feesPerDayInRangePct.toFixed(2)}% of deposit per day, only while price trades inside your range. Pool fee ${terms.feeBps.toFixed(2)} bps (dynamic). Zero while price is below the range.`}
+              sub={`${terms.feesPerDayInRangePct.toFixed(2)}% of deposit per day, only while price trades inside your range. Zero while the price is below your range.`}
               tone="earn"
             />
-            <Term k="Maximum obligation" v={`Sell up to ${num(terms.maxSellTokens, 4)} ${market.symbol}`} sub={`At an average ${usd(terms.avgSaleUsd)} per token for up to ${usd(terms.maxProceedsUsd)} USDC. Happens automatically as price rises through the range.`} />
-            <Term k="Upside given up" v={`Above ${usd(terms.range.startUsd)}`} sub={`Shares sold in the range stop gaining. Above ${usd(terms.range.endUsd)} you hold only USDC and miss all further upside on this deposit.`} tone="warn" />
+            <Term k="Most you can sell" v={`Sell up to ${num(terms.maxSellTokens, 4)} ${market.symbol}`} sub={`At an average ${usd(terms.avgSaleUsd)} per token for up to ${usd(terms.maxProceedsUsd)} in dollars. This happens automatically as the price rises through your range.`} />
+            <Term k="Upside given up" v={`Above ${usd(terms.range.startUsd)}`} sub={`Stock sold in the range stops gaining. Above ${usd(terms.range.endUsd)} you hold only dollars and miss any further rise on this deposit.`} tone="warn" />
             <Term k="Downside kept" v="100% of the stock’s drops" sub="Below the range you still hold every token, so you take the full loss if the stock falls. Fees do not hedge that." tone="warn" />
           </dl>
 
@@ -191,22 +191,22 @@ export function Builder({ market }: { market: Market }) {
           <p className="mt-2 text-xs text-mute">The “difference” is what you give up versus holding; fees you collect while price trades through the range are what you earn in exchange. If price never reaches your range, you simply keep your stock and earn nothing.</p>
         </div>
       ) : (
-        <div className="card p-5 text-sm text-mute">Enter an amount to see your exact range, fees, collateral, maximum obligation and what you give up.</div>
+        <div className="card p-5 text-sm text-mute">Enter an amount to see your range, what you earn, the most you can sell and what you give up.</div>
       )}
 
       <div className="card p-5">
         <h3 className="mb-2 text-sm font-semibold tracking-wide text-mute uppercase">Risks</h3>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-mute">
-          <li><b className="text-white">Selling by design.</b> If the stock rallies through your range, the pool sells your tokens for USDC along the way. You can close any time, but sold tokens stay sold.</li>
-          <li><b className="text-white">Fees are not guaranteed.</b> They depend on trading volume and a dynamic fee that changes with volatility. The estimate uses the last 24h and can be far off.</li>
-          <li><b className="text-white">Pool price, not a quote.</b> Prices come from an onchain pool that trades 24/7. {navLive ? "Official NAV references update on weekdays (24/5)." : "It is the weekend or a break in the 24/5 session: the NAV reference is paused, so the pool can drift from the last official price."}</li>
+          <li><b className="text-white">Selling by design.</b> If the stock rallies through your range, your stock is sold for dollars along the way. You can close any time, but what was sold stays sold.</li>
+          <li><b className="text-white">Fees are not guaranteed.</b> They depend on how much traders buy and sell. The estimate uses the last 24 hours and can be far off.</li>
+          <li><b className="text-white">Market price.</b> Prices come from a market that trades 24/7. {navLive ? "The official reference price updates on weekdays." : "It is the weekend or a break in the official session, so the market can drift from the last official price."}</li>
           {nav.available && (
             <li>
-              <b className="text-white">NAV check:</b> pool is {pct(nav.premiumPct, 2)} vs the Chainlink NAV reference, last updated {nav.ageHours < 1 ? "<1" : nav.ageHours.toFixed(0)}h ago{(nav.stale && navLive) || Math.abs(nav.premiumPct) > 2 ? <span className="text-warn"> — treat with extra caution.</span> : "."}
+              <b className="text-white">Price check:</b> market is {pct(nav.premiumPct, 2)} vs the official reference price, last updated {nav.ageHours < 1 ? "<1" : nav.ageHours.toFixed(0)}h ago{(nav.stale && navLive) || Math.abs(nav.premiumPct) > 2 ? <span className="text-warn"> — treat with extra caution.</span> : "."}
             </li>
           )}
-          <li><b className="text-white">Corporate actions.</b> Tokens don’t rebase; splits and dividends change the multiplier ({num(market.multiplier, 6)} now), so a token can be worth more or fewer shares than one.</li>
-          <li><b className="text-white">Token rules.</b> Issuer policies can block transfers for some addresses or pause a token, which could delay closing. Smart-contract risk applies to the Aerodrome Slipstream pool and position manager you interact with directly.</li>
+          <li><b className="text-white">Splits and dividends.</b> These can change how many company shares one token stands for (currently {num(market.multiplier, 6)}).</li>
+          <li><b className="text-white">Token rules.</b> The issuer can block some wallets or pause a token, which could delay closing. As with any onchain product, software bugs are possible.</li>
           <li><b className="text-white">Eligibility.</b> Coinbase tokenized stocks are for eligible persons outside the United States. Not investment advice.</li>
         </ul>
       </div>

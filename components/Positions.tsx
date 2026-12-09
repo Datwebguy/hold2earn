@@ -26,7 +26,7 @@ type Pos = {
 const UI_STATUS = {
   "stock-only": { label: "Holding stock · waiting for price to reach range", cls: "bg-base/15 text-base-soft" },
   "in-range": { label: "In range · earning fees now", cls: "bg-earn/15 text-earn" },
-  "sold-out": { label: "Price above range · stock sold to USDC", cls: "bg-warn/15 text-warn" },
+  "sold-out": { label: "Price above range · stock sold for dollars", cls: "bg-warn/15 text-warn" },
 } as const;
 
 function friendly(e: any): string {

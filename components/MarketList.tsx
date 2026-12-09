@@ -7,8 +7,8 @@ export function MarketList({ markets, selected, onSelect }: { markets: Market[];
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold tracking-wide text-mute uppercase">Pick a stock</h2>
-        <span className="text-xs text-mute">{markets.length} live pools</span>
+        <h2 className="text-sm font-semibold tracking-wide text-mute uppercase">Choose a stock</h2>
+        <span className="text-xs text-mute">{markets.length} stocks</span>
       </div>
       <ul className="max-h-[560px] overflow-y-auto">
         {markets.map((m) => {
@@ -32,7 +32,7 @@ export function MarketList({ markets, selected, onSelect }: { markets: Market[];
                 <div className="text-right text-sm num">
                   <div>{usd(m.priceUsd)}</div>
                   <div className="text-xs text-mute">
-                    {compactUsd(m.volume24hUsd)} vol · <span className="text-earn">{yieldPct.toFixed(2)}%/d fees</span>
+                    {compactUsd(m.volume24hUsd)} vol · <span className="text-earn">{yieldPct.toFixed(2)}% fees today</span>
                   </div>
                 </div>
               </button>
@@ -41,7 +41,7 @@ export function MarketList({ markets, selected, onSelect }: { markets: Market[];
         })}
       </ul>
       <p className="px-4 py-3 text-[11px] leading-snug text-mute">
-        “%/d fees” = last-24h pool fees ÷ pool liquidity. It is what the whole pool earned, not what your range will earn. Price is per token; see share-equivalents in the terms.
+        “Fees today” is what traders paid in the last 24 hours compared with the money in that market. It is not what your range will earn.
       </p>
     </div>
   );
