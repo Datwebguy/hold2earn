@@ -13,8 +13,9 @@ export const NFPM = getAddress("0x4857db576ee0e45f10525ec59527bfd10beec60b");
 
 export const TICK_SPACINGS = [10, 1, 50, 100, 200, 2000] as const;
 
-/** Base RPC for reads. Set NEXT_PUBLIC_BASE_RPC to a dedicated key in production. */
+/** Base RPC for reads: the public Base node by default (what other Base apps use), a second free node as backup. NEXT_PUBLIC_BASE_RPC overrides the first. */
 export const BASE_RPC = process.env.NEXT_PUBLIC_BASE_RPC || "https://mainnet.base.org";
+export const BASE_RPC_BACKUP = "https://base-rpc.publicnode.com";
 
 /** Base Builder Code (register at dashboard.base.org). Attributes every tx to this app. */
 export const BUILDER_CODE = process.env.NEXT_PUBLIC_BUILDER_CODE || "";

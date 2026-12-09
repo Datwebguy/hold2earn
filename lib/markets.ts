@@ -1,6 +1,6 @@
-import { createPublicClient, http, getAddress, zeroAddress } from "viem";
+import { createPublicClient, fallback, http, getAddress, zeroAddress } from "viem";
 import { base } from "viem/chains";
-import { BASE_RPC, CL_FACTORY, COINBASE_STOCKS_API, MIN_TVL_USD, TICK_SPACINGS, USDC } from "./config";
+import { BASE_RPC, BASE_RPC_BACKUP, CL_FACTORY, COINBASE_STOCKS_API, MIN_TVL_USD, TICK_SPACINGS, USDC } from "./config";
 import { factoryAbi, poolAbi } from "./abis";
 import { tickToUsd, USDC_DECIMALS } from "./clmath";
 import type { Market } from "./types";
@@ -10,7 +10,7 @@ type CbToken = {
   total_supply?: number; nav_price?: number; nav_price_updated_at?: string; paused_features?: number[];
 };
 
-const client = createPublicClient({ chain: base, transport: http(BASE_RPC, { batch: true }), batch: { multicall: { batchSize: 8_192 } } });
+const client = createPublicClient({ chain: base, transport: fallback([http(BASE_RPC, { batch: true }), http(BASE_RPC_BACKUP, { batch: true })]), batch: { multicall: { batchSize: 8_192 } } });
 
 async function fetchCoinbaseTokens(): Promise<CbToken[]> {
   const out: CbToken[] = [];
