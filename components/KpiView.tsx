@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useConnection, useSignMessage } from "wagmi";
+import { viewMessage, type SavedView } from "@/lib/views";
 import { compactMoney, daysUntil, getKpi, growthPct, KPI_OBSERVED_AT, viewKey, type View } from "@/lib/kpi";
 import type { Market } from "@/lib/types";
 
@@ -13,6 +15,28 @@ export function KpiView({ market }: { market: Market }) {
   const k = getKpi(market.symbol);
   const [view, setView] = useState<View | null>(null);
   const [on, setOn] = useState(false);
+  const { address } = useConnection();
+  const { signMessageAsync } = useSignMessage();
+  const [saved, setSaved] = useState<SavedView | null>(null);
+  const [cloud, setCloud] = useState(true); // false when the server has no storage: fall back to this device
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  // Load this wallet's saved pick for this stock and quarter (works on any device).
+  useEffect(() => {
+    setSaved(null);
+    if (!address || !k) return;
+    let live = true;
+    fetch(`/api/views?wallet=${address}`)
+      .then(async (r) => {
+        if (r.status === 503) return live && setCloud(false);
+        const j = (await r.json()) as { views?: SavedView[] };
+        const v = j.views?.find((x) => x.symbol === market.symbol && x.quarterEnd === k.quarterEnd) ?? null;
+        if (live) setSaved(v);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [address, market.symbol, k]);
 
   useEffect(() => {
     try {
@@ -51,7 +75,27 @@ export function KpiView({ market }: { market: Market }) {
   const g = growthPct(k);
   const reported = days < 0;
 
-  function choose(side: View["side"]) {
+  async function choose(side: View["side"]) {
+    setErr("");
+    if (address && cloud) {
+      try {
+        setBusy(true);
+        const time = new Date().toISOString();
+        const signature = await signMessageAsync({ message: viewMessage({ wallet: address, symbol: market.symbol, quarterEnd: k!.quarterEnd, side, time }) });
+        const r = await fetch("/api/views", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, symbol: market.symbol, side, time, signature }) });
+        if (r.status === 503) setCloud(false);
+        else {
+          const j = (await r.json()) as { view?: SavedView; error?: string };
+          if (!r.ok || !j.view) return setErr(j.error ?? "Could not save. Try again.");
+          setSaved(j.view);
+          return;
+        }
+      } catch {
+        return setErr("Signature cancelled.");
+      } finally {
+        setBusy(false);
+      }
+    }
     const v: View = { side, savedAt: new Date().toISOString().slice(0, 10), consensus: k!.revAvg, reportDate: k!.reportDate };
     setView(v);
     try {
@@ -79,8 +123,9 @@ export function KpiView({ market }: { market: Market }) {
     );
   }
 
-  const shareText = view
-    ? `My view on ${k.name}'s quarterly revenue: ${view.side.toUpperCase()} (${view.side === "long" ? "beats" : "misses"} ${compactMoney(k.revAvg, cur)} consensus). Earning fees on $${market.symbol} meanwhile with Hold 2 Earn on @base`
+  const shown: View | null = saved ? { side: saved.side, savedAt: saved.savedAt.slice(0, 10), consensus: saved.consensus, reportDate: saved.reportDate } : view;
+  const shareText = shown
+    ? `My view on ${k.name}'s quarterly revenue: ${shown!.side.toUpperCase()} (${shown!.side === "long" ? "beats" : "misses"} ${compactMoney(k.revAvg, cur)} consensus). Earning fees on $${market.symbol} meanwhile with Hold 2 Earn on @base`
     : "";
 
   return (
@@ -126,26 +171,35 @@ export function KpiView({ market }: { market: Market }) {
       </dl>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => choose("long")} disabled={reported} className={`btn border ${view?.side === "long" ? "border-earn bg-earn/15 text-earn" : "border-line text-fg hover:bg-panel-2"}`}>
+        <button onClick={() => choose("long")} disabled={reported || busy || !!saved?.result} className={`btn border ${shown?.side === "long" ? "border-earn bg-earn/15 text-earn" : "border-line text-fg hover:bg-panel-2"}`}>
           Long · beats consensus
         </button>
-        <button onClick={() => choose("short")} disabled={reported} className={`btn border ${view?.side === "short" ? "border-loss bg-loss/15 text-loss" : "border-line text-fg hover:bg-panel-2"}`}>
+        <button onClick={() => choose("short")} disabled={reported || busy || !!saved?.result} className={`btn border ${shown?.side === "short" ? "border-loss bg-loss/15 text-loss" : "border-line text-fg hover:bg-panel-2"}`}>
           Short · misses consensus
         </button>
       </div>
 
-      {view && (
+      {busy && <p className="mt-3 text-sm text-mute">Confirm in your wallet. It&apos;s a free signature, no gas, no money.</p>}
+      {err && <p className="mt-3 text-sm text-loss">{err}</p>}
+      {saved?.result && saved.actual != null && (
+        <div className={`mt-3 rounded-2xl px-4 py-3 text-sm ${saved.result === "correct" ? "bg-earn/12 text-earn" : "bg-loss/12 text-loss"}`}>
+          <b>{saved.result === "correct" ? "You were right." : "Not this time."}</b>{" "}
+          {k.name} reported {compactMoney(saved.actual, cur)} vs {compactMoney(saved.consensus, cur)} expected. You said {saved.side.toUpperCase()}.
+        </div>
+      )}
+      {shown && (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <span>
-            Your view: <b className={view.side === "long" ? "text-earn" : "text-loss"}>{view.side.toUpperCase()}</b> vs {compactMoney(view.consensus, cur)}, saved {view.savedAt}.
+            Your view: <b className={shown.side === "long" ? "text-earn" : "text-loss"}>{shown.side.toUpperCase()}</b> vs {compactMoney(shown.consensus, cur)}, saved {shown.savedAt}
+            {saved ? " to your wallet" : " on this device"}{saved && !saved.result && reported ? " · checking result" : ""}.
           </span>
           <a className="underline" target="_blank" rel="noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`}>Share on X</a>
-          <button className="text-mute underline" onClick={clear}>Clear</button>
+          {!saved && <button className="text-mute underline" onClick={clear}>Clear</button>}
         </div>
       )}
 
       <p className="mt-3 text-[11px] leading-snug text-mute">
-        This records your view on this device only. <b>No money is staked and it is not a market or a trade</b>; it never touches your income position above. Consensus is a snapshot from {KPI_OBSERVED_AT} (Yahoo Finance) and moves as analysts update. For leveraged company-KPI markets, see{" "}
+        {address && cloud ? "Your view is saved to your wallet with a free signature and marked right or wrong when the company reports." : "Connect a wallet to keep your view on any device and see if you were right."} <b>No money is staked and it is not a market or a trade</b>; it never touches your income position above. Consensus is a snapshot from {KPI_OBSERVED_AT} (Yahoo Finance) and moves as analysts update. For leveraged company-KPI markets, see{" "}
         <a className="underline" target="_blank" rel="noreferrer" href="https://x.com/proto_xyz">Proto</a> (Solana, beta; not affiliated).
       </p>
     </section>
