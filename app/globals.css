@@ -43,7 +43,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 .tab { padding: .5rem .95rem; border-radius: 999px; font-size: 14px; font-weight: 800; color: var(--color-mute); transition: background .2s, color .2s; }
 .tab:hover { color: var(--color-fg); }
 .tab[aria-current="page"] { background: var(--color-fg); color: #fff; }
-.chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .6rem; font-size: 12px; font-weight: 800; }
+.chip { white-space: nowrap; display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .6rem; font-size: 12px; font-weight: 800; }
 .highlight { position: relative; display: inline-block; z-index: 0; color: #fff; padding: 0 .08em; }
 .highlight::before { content: ""; position: absolute; z-index: -1; inset: .16em -.06em -.06em -.06em; border-radius: 18px 26px 14px 10px; background: var(--grad); transform: rotate(-2deg); }
 .fade-in { animation: fade-in .5s var(--ease) both; }

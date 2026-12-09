@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { encodeFunctionData, maxUint128 } from "viem";
+import { WalletButton } from "@/components/WalletButton";
 import { useConnection, usePublicClient, useWriteContract } from "wagmi";
 import { factoryAbi, nfpmAbi, poolAbi } from "@/lib/abis";
 import { DATA_SUFFIX } from "@/lib/attribution";
@@ -35,7 +36,19 @@ function friendly(e: any): string {
   return m.length > 200 ? m.slice(0, 200) + "…" : m;
 }
 
-export function Positions({ markets }: { markets: Market[] }) {
+function Empty({ title, sub, children }: { title: string; sub: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center py-14 text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.svg" alt="" width={56} height={56} className="mb-5 rounded-2xl shadow-lg" />
+      <div className="font-display text-2xl font-bold">{title}</div>
+      <p className="mt-1 max-w-sm text-sm text-mute">{sub}</p>
+      {children && <div className="mt-6">{children}</div>}
+    </div>
+  );
+}
+
+export function Positions({ markets, onStart }: { markets: Market[]; onStart?: () => void }) {
   const { address, isConnected } = useConnection();
   const pc = usePublicClient();
   const qc = useQueryClient();
@@ -114,13 +127,16 @@ export function Positions({ markets }: { markets: Market[] }) {
 
   return (
     <section className="card p-5" aria-label="Your positions">
-      <h2 className="mb-3 text-sm font-semibold tracking-wide text-mute uppercase">Your positions</h2>
       {!isConnected ? (
-        <p className="text-sm text-mute">Connect a wallet to see your positions.</p>
+        <Empty title="Connect to see your earnings" sub="Your positions and fees show up here.">
+          <WalletButton />
+        </Empty>
       ) : q.isLoading ? (
-        <p className="text-sm text-mute">Loading…</p>
+        <p className="py-14 text-center text-sm text-mute">Loading your positions…</p>
       ) : !q.data?.length ? (
-        <p className="text-sm text-mute">No open positions yet. Deposit a stock above to start earning.</p>
+        <Empty title="No positions yet" sub="Deposit a stock and your earnings will show up here.">
+          {onStart && <button className="btn btn-primary" onClick={onStart}>Start earning →</button>}
+        </Empty>
       ) : (
         <ul className="space-y-3">
           {q.data.map((p) => {

@@ -68,25 +68,25 @@ export default function AppPage() {
 
       {tab === "earn" && (
         <div key="earn" className="fade-in grid gap-6 lg:grid-cols-[340px_1fr]">
-          <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             {isLoading ? <div className="card p-6 text-sm text-mute">Loading stocks…</div> : <MarketList markets={markets} selected={selected?.address} onSelect={(m) => setPicked(m.address)} />}
           </div>
-          <div>{selected && <Builder key={selected.address} market={selected} />}</div>
+          <div className="min-w-0">{selected && <Builder key={selected.address} market={selected} />}</div>
         </div>
       )}
 
       {tab === "positions" && (
         <div key="positions" className="fade-in">
-          <Positions markets={markets} />
+          <Positions markets={markets} onStart={() => setTab("earn")} />
         </div>
       )}
 
       {tab === "view" && (
         <div key="view" className="fade-in grid gap-6 lg:grid-cols-[340px_1fr]">
-          <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             {isLoading ? <div className="card p-6 text-sm text-mute">Loading stocks…</div> : <MarketList markets={markets} selected={selected?.address} onSelect={(m) => setPicked(m.address)} />}
           </div>
-          <div>{selected && <KpiView key={`kpi-${selected.address}`} market={selected} />}</div>
+          <div className="min-w-0">{selected && <KpiView key={`kpi-${selected.address}`} market={selected} />}</div>
         </div>
       )}
 

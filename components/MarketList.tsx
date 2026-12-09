@@ -10,13 +10,13 @@ export function MarketList({ markets, selected, onSelect }: { markets: Market[];
         <h2 className="text-sm font-semibold tracking-wide text-mute uppercase">Choose a stock</h2>
         <span className="text-xs text-mute">{markets.length} stocks</span>
       </div>
-      <ul className="max-h-[620px] space-y-1 overflow-y-auto p-2">
+      <ul className="flex gap-2 overflow-x-auto p-2 snap-x lg:block lg:max-h-[620px] lg:space-y-1 lg:overflow-y-auto">
         {markets.map((m) => {
           const fees24 = m.volume24hUsd * (m.feePips / 1e6);
           const yieldPct = m.tvlUsd > 0 ? (fees24 / m.tvlUsd) * 100 : 0;
           const active = selected === m.address;
           return (
-            <li key={m.address}>
+            <li key={m.address} className="min-w-[250px] snap-start lg:min-w-0">
               <button
                 onClick={() => onSelect(m)}
                 className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-all hover:bg-panel-2 ${active ? "bg-base/8 ring-2 ring-base" : ""}`}
