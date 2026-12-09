@@ -85,3 +85,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--color-base-soft
 .lp-cta::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 20%, rgba(0,82,255,.45), transparent 35%), radial-gradient(circle at 85% 80%, rgba(20,217,154,.35), transparent 35%); pointer-events: none; }
 .lp-cta > * { position: relative; }
 @media (prefers-reduced-motion: reduce) { .lp-scene__grid { animation: none; } }
+.hero-in { animation: hero-in .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes hero-in { from { opacity: 0; transform: translateY(24px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }

@@ -103,14 +103,13 @@ export function Builder({ market }: { market: Market }) {
           </div>
           <div className="text-right num">
             <div className="text-2xl font-bold">{usd(live.priceUsd)}</div>
-            <div className="text-xs text-mute">per token</div>
           </div>
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="block">
             <span className="mb-1 flex justify-between text-xs text-mute">
-              <span>Amount to deposit</span>
+              <span>Amount</span>
               <button className="underline-offset-2 hover:underline" onClick={() => bal > 0n && setAmount(formatUnits(bal, market.decimals))}>
                 Balance: <span className="num">{isConnected ? num(Number(formatUnits(bal, market.decimals)), 4) : "—"}</span> {market.symbol}
               </button>
@@ -120,12 +119,12 @@ export function Builder({ market }: { market: Market }) {
               <span className="text-sm text-mute">{market.symbol}</span>
             </div>
             <span className="mt-1 block text-xs text-mute num">
-              ≈ {usd(amountNum * live.priceUsd)} · about {num(amountNum * market.multiplier, 4)} company shares
+              ≈ {usd(amountNum * live.priceUsd)}
             </span>
           </label>
 
           <div>
-            <span className="mb-1 block text-xs text-mute">Range above today’s price</span>
+            <span className="mb-1 block text-xs text-mute">Sell range</span>
             <div className="grid grid-cols-3 gap-2">
               {PRESETS.map((p) => (
                 <button key={p.id} onClick={() => setPresetId(p.id)} className={`rounded-2xl border px-2 py-2.5 text-sm transition-all ${p.id === presetId ? "border-base bg-base/10 text-fg ring-1 ring-base" : "border-line text-mute hover:bg-panel-2"}`}>
@@ -136,7 +135,6 @@ export function Builder({ market }: { market: Market }) {
                 </button>
               ))}
             </div>
-            <span className="mt-1 block text-xs text-mute">{preset.blurb}</span>
           </div>
         </div>
       </div>
@@ -159,17 +157,16 @@ export function Builder({ market }: { market: Market }) {
             Position opened. <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a>
           </p>
         )}
-        <p className="mt-2 text-center text-[11px] text-mute">You sign everything. Your position stays in your wallet.</p>
       </div>
 
       {terms ? (
         <div className="card p-5">
-          <h3 className="mb-3 text-sm font-semibold tracking-wide text-mute uppercase">Your terms</h3>
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-mute uppercase">Terms</h3>
           <dl className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
             <Term k="Your range" v={`${usd(terms.range.startUsd)} → ${usd(terms.range.endUsd)}`} sub={`${pct(terms.range.startPct, 1)} to ${pct(terms.range.endPct, 1)}`} />
             <Term k="Collateral" v={`${num(terms.collateralTokens, 4)} ${market.symbol} (${usd(terms.collateralUsd)})`} sub="No dollars, no borrowing." />
             <Term
-              k="Fees earned (estimate)"
+              k="Est. fees"
               v={`~${usd(terms.feesPerDayInRangeUsd)} / day`}
               sub="Only while the price is in your range."
               tone="earn"
@@ -184,12 +181,12 @@ export function Builder({ market }: { market: Market }) {
             <table className="w-full text-sm num">
               <thead className="text-xs text-mute">
                 <tr>
-                  <th className="py-1 text-left font-normal">Stock moves</th>
+                  <th className="py-1 text-left font-normal">Move</th>
                   <th className="text-right font-normal">Price</th>
-                  <th className="text-right font-normal">Just hold</th>
-                  <th className="text-right font-normal">Your position</th>
+                  <th className="text-right font-normal">Hold</th>
+                  <th className="text-right font-normal">With H2E</th>
                   <th className="text-right font-normal">Difference</th>
-                  <th className="text-right font-normal">Stock left</th>
+                  <th className="text-right font-normal">Kept</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,7 +203,6 @@ export function Builder({ market }: { market: Market }) {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-mute">Difference vs. just holding, before fees.</p>
         </div>
       ) : (
         <div className="card p-5 text-sm text-mute">Enter an amount to see your terms.</div>

@@ -55,8 +55,7 @@ export default function AppPage() {
         </div>
       </div>
 
-      <header className="fade-in mb-8 mt-10">
-        <div className="text-xs font-extrabold tracking-[0.16em] text-base uppercase">{tab === "earn" ? "Earn" : tab === "positions" ? "Positions" : "Your view"}</div>
+      <header className="fade-in mb-6 mt-8">
         <h1 className="mt-2 text-4xl font-bold md:text-5xl">
           {tab === "earn" && <>Put a stock <span className="highlight">to work</span></>}
           {tab === "positions" && <>Your <span className="highlight">earnings</span></>}

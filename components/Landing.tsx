@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Brand";
+import { MeshGradient } from "@paper-design/shaders-react";
 
 const faqs: [string, string][] = [
   ["What is Hold 2 Earn?", "A way to earn fees on tokenized stocks you already own. You deposit a stock, choose how far above today's price you'd be happy to sell, and it earns fees from traders while you hold."],
@@ -40,73 +41,50 @@ function useReveal() {
   }, []);
 }
 
-function RangeIllustration() {
-  return (
-    <div className="lp-card lp-float relative overflow-hidden p-5 sm:p-7" aria-label="Illustration of a price moving through your range">
-      <div className="flex items-center justify-between text-xs font-semibold text-[var(--lp-mute)]">
-        <span>How a position works</span>
-        <span className="rounded-full bg-[#e6faf1] px-2.5 py-1 text-[#0a9a5c]">Earning fees</span>
-      </div>
-      <div className="relative mt-6 h-44">
-        <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded bg-[var(--lp-line)]" />
-        <div className="lp-zone">
-          <span className="absolute left-3 top-2 text-[11px] font-bold text-[var(--lp-blue)]">Your range</span>
-          {[12, 40, 66].map((l, i) => (
-            <span key={l} className="lp-fee" style={{ left: `${l}%`, animationDelay: `${i * 1.05}s` }}>
-              + fee
-            </span>
-          ))}
-        </div>
-        <div className="lp-dot" />
-        <span className="absolute bottom-0 left-0 text-[11px] font-bold text-[var(--lp-mute)]">Price falls: you keep your stock</span>
-        <span className="absolute bottom-0 right-0 text-[11px] font-bold text-[var(--lp-mute)]">Price rises: stock sold higher</span>
-      </div>
-    </div>
-  );
-}
-
 export function Landing() {
   useReveal();
   const [open, setOpen] = useState<number | null>(0);
 
   return (
     <div className="lp">
-      <div className="lp-glow" />
-      <div className="relative mx-auto max-w-6xl px-5">
-        <header className="navbar mt-4">
-          <Logo />
-          <nav className="flex items-center gap-2">
-            <a href="#how" className="hidden px-3 text-sm font-semibold text-[var(--lp-mute)] hover:text-[var(--lp-ink)] sm:block">How it works</a>
-            <a href="#faq" className="hidden px-3 text-sm font-semibold text-[var(--lp-mute)] hover:text-[var(--lp-ink)] sm:block">FAQ</a>
-            <a href="/app" className="lp-pill lp-pill-primary !py-2.5 text-sm">Launch app</a>
-          </nav>
-        </header>
-
-        {/* Hero */}
-        <section className="grid items-center gap-10 pb-24 pt-16 md:grid-cols-[1fr_1.05fr] md:pt-24">
-          <div>
-            <div className="reveal lp-eyebrow">Tokenized stocks · Base</div>
-            <h1 className="reveal mt-4 text-6xl leading-[0.95] font-bold lg:text-[88px]" style={{ ["--d" as string]: "80ms" }}>
-              Hold stocks.
-              <br />
-              <span className="highlight mt-3">Earn fees.</span>
-            </h1>
-            <p className="reveal mt-8 max-w-xl text-lg text-[var(--lp-mute)]" style={{ ["--d" as string]: "160ms" }}>
-              Put the tokenized stocks you already own to work. They earn fees while you keep holding them, and you can take them back any time.
-            </p>
-            <div className="reveal mt-8 flex flex-wrap gap-3" style={{ ["--d" as string]: "240ms" }}>
-              <a href="/app" className="lp-pill lp-pill-primary">Launch app →</a>
-              <a href="#how" className="lp-pill lp-pill-ghost">How it works</a>
-            </div>
+      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
+        <MeshGradient
+          className="absolute inset-0 -z-10 h-full w-full"
+          colors={["#0a1240", "#0052ff", "#4a5dff", "#14d99a", "#061a3a"]}
+          distortion={0.85}
+          swirl={0.6}
+          grainOverlay={0.06}
+          speed={0.35}
+        />
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(5,10,40,.55))]" />
+        <div className="mx-auto w-full max-w-6xl px-5">
+          <header className="navbar mt-4 !border-white/20 !bg-white/10 text-white">
+            <Logo />
+            <nav className="flex items-center gap-2">
+              <a href="#how" className="hidden px-3 text-sm font-semibold text-white/75 hover:text-white sm:block">How it works</a>
+              <a href="#faq" className="hidden px-3 text-sm font-semibold text-white/75 hover:text-white sm:block">FAQ</a>
+              <a href="/app" className="lp-pill !bg-white !py-2.5 text-sm !text-[#0a1240]">Launch app</a>
+            </nav>
+          </header>
+        </div>
+        <div className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
+          <div className="hero-in rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] uppercase backdrop-blur">Tokenized stocks on Base</div>
+          <h1 className="hero-in mt-6 text-6xl leading-[0.95] font-bold md:text-8xl" style={{ animationDelay: "120ms" }}>
+            Hold stocks.
+            <br />
+            Earn fees.
+          </h1>
+          <p className="hero-in mt-6 max-w-xl text-lg text-white/80" style={{ animationDelay: "240ms" }}>
+            Your stocks earn while you keep them. Take them back any time.
+          </p>
+          <div className="hero-in mt-10 flex flex-wrap justify-center gap-3" style={{ animationDelay: "360ms" }}>
+            <a href="/app" className="lp-pill !bg-white !text-[#0a1240] shadow-2xl">Launch app →</a>
+            <a href="#how" className="lp-pill border border-white/30 bg-white/10 text-white backdrop-blur">How it works</a>
           </div>
-          <div className="reveal lp-scene" style={{ ["--d" as string]: "200ms" }}>
-            <div className="lp-scene__grid" />
-            <div className="relative z-10 p-6 sm:p-10">
-              <RangeIllustration />
-            </div>
-          </div>
-        </section>
+        </div>
+      </section>
 
+      <div className="relative mx-auto max-w-6xl px-5 pt-20">
         {/* Trust row */}
         <section className="reveal grid grid-cols-2 gap-4 pb-24 md:grid-cols-4">
           {[
