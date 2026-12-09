@@ -17,6 +17,17 @@ export function WalletButton() {
     return () => window.removeEventListener("h2e:connect", o);
   }, []);
 
+  const label = (c: { id: string; name: string }) =>
+    c.id === "coinbaseWalletSDK" ? { title: "Coinbase", sub: "Passkey, no app needed" }
+    : c.id === "walletConnect" ? { title: "Phone wallet", sub: "MetaMask, Rainbow, Trust…" }
+    : { title: "Browser wallet", sub: "Already installed here" };
+  const order = ["coinbaseWalletSDK", "injected", "walletConnect"];
+  // hide "Browser wallet" when the browser has none (avoids a dead button on phones)
+  const options = connectors
+    .filter((c) => c.id !== "injected" || (typeof window !== "undefined" && !!(window as any).ethereum))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    .map((c) => ({ c, ...label(c) }));
+
   if (isConnected && address) {
     const wrong = chainId !== base.id;
     return (
@@ -39,20 +50,24 @@ export function WalletButton() {
         {isPending ? "Connecting…" : "Connect"}
       </button>
       {open && (
-        <div className="card absolute right-0 z-20 mt-2 w-56 p-2 shadow-2xl">
-          {connectors.map((c) => (
-            <button
-              key={c.uid}
-              className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-panel-2"
-              onClick={() => {
-                connect({ connector: c });
-                setOpen(false);
-              }}
-            >
-              {c.name === "Injected" ? "Browser wallet" : c.name}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="card absolute right-0 z-50 mt-2 w-64 p-2 shadow-2xl">
+            {options.map((o) => (
+              <button
+                key={o.c.uid}
+                className="flex w-full flex-col rounded-xl px-3 py-2.5 text-left hover:bg-panel-2"
+                onClick={() => {
+                  connect({ connector: o.c });
+                  setOpen(false);
+                }}
+              >
+                <span className="text-sm font-bold">{o.title}</span>
+                <span className="text-xs text-mute">{o.sub}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

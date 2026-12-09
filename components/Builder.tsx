@@ -2,8 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { formatUnits, parseUnits } from "viem";
-import { useConnection, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
+import { concat, encodeFunctionData, formatUnits, parseUnits } from "viem";
+import { useCapabilities, useConnection, usePublicClient, useReadContract, useSendCallsSync, useSwitchChain, useWriteContract } from "wagmi";
 import { base } from "wagmi/chains";
 import { erc20Abi, nfpmAbi, poolAbi } from "@/lib/abis";
 import { DATA_SUFFIX } from "@/lib/attribution";
@@ -31,6 +31,10 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
   const pc = usePublicClient();
   const qc = useQueryClient();
   const { writeContractAsync } = useWriteContract();
+  const { sendCallsSyncAsync } = useSendCallsSync();
+  // Coinbase/Base smart accounts can do approve + deposit as ONE signature (EIP-5792). Others fall back to two.
+  const caps = useCapabilities({ account: address, query: { enabled: !!address, retry: false } });
+  const atomic = ["supported", "ready"].includes((caps.data as any)?.[base.id]?.atomic?.status ?? "");
 
   const [amount, setAmount] = useState("");
   const [presetId, setPresetId] = useState<(typeof PRESETS)[number]["id"]>("balanced");
@@ -67,21 +71,35 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       const s0 = await pc.readContract({ address: market.pool, abi: poolAbi, functionName: "slot0" });
       const range = planRange({ currentTick: Number(s0[1]), spacing: market.tickSpacing, stockDecimals: market.decimals, lowerPct: preset.lowerPct, upperPct: preset.upperPct });
       const have = await pc.readContract({ address: market.address, abi: erc20Abi, functionName: "allowance", args: [address, NFPM] });
-      if (have < raw) {
-        setStatus({ phase: "approving", msg: "Approve the exact amount in your wallet…" });
-        const h = await writeContractAsync({ address: market.address, abi: erc20Abi, functionName: "approve", args: [NFPM, raw], dataSuffix: DATA_SUFFIX });
-        await pc.waitForTransactionReceipt({ hash: h });
-      }
       const params = {
         token0: USDC, token1: market.address, tickSpacing: market.tickSpacing, tickLower: range.tickLower, tickUpper: range.tickUpper,
         amount0Desired: 0n, amount1Desired: raw, amount0Min: 0n, amount1Min: applySlippage(raw, SLIPPAGE_BPS),
         recipient: address, deadline: BigInt(Math.floor(Date.now() / 1000) + 20 * 60), sqrtPriceX96: 0n,
       } as const;
-      setStatus({ phase: "minting", msg: "Confirm the deposit in your wallet…" });
-      await pc.simulateContract({ account: address, address: NFPM, abi: nfpmAbi, functionName: "mint", args: [params] });
-      const hash = await writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "mint", args: [params], dataSuffix: DATA_SUFFIX });
-      await pc.waitForTransactionReceipt({ hash });
-      setStatus({ phase: "done", hash });
+      let hash: `0x${string}` | undefined;
+      if (atomic) {
+        // one wallet prompt: approve (if needed) + mint, all or nothing
+        setStatus({ phase: "minting", msg: "Confirm in your wallet…" });
+        const tag = (data: `0x${string}`) => (DATA_SUFFIX ? concat([data, DATA_SUFFIX]) : data);
+        const calls = [
+          ...(have < raw ? [{ to: market.address, data: tag(encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [NFPM, raw] })) }] : []),
+          { to: NFPM, data: tag(encodeFunctionData({ abi: nfpmAbi, functionName: "mint", args: [params] })) },
+        ];
+        const res = await sendCallsSyncAsync({ calls, forceAtomic: true });
+        if (res.status !== "success") throw new Error("Deposit did not go through.");
+        hash = res.receipts?.[res.receipts.length - 1]?.transactionHash;
+      } else {
+        if (have < raw) {
+          setStatus({ phase: "approving", msg: "Approve the exact amount in your wallet…" });
+          const h = await writeContractAsync({ address: market.address, abi: erc20Abi, functionName: "approve", args: [NFPM, raw], dataSuffix: DATA_SUFFIX });
+          await pc.waitForTransactionReceipt({ hash: h });
+        }
+        setStatus({ phase: "minting", msg: "Confirm the deposit in your wallet…" });
+        await pc.simulateContract({ account: address, address: NFPM, abi: nfpmAbi, functionName: "mint", args: [params] });
+        hash = await writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "mint", args: [params], dataSuffix: DATA_SUFFIX });
+        await pc.waitForTransactionReceipt({ hash });
+      }
+      setStatus({ phase: "done", hash: hash ?? "" });
       setAmount("");
       qc.invalidateQueries();
     } catch (e) {
@@ -89,7 +107,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
     }
   }
 
-  const cta = !isConnected ? "Connect wallet" : chainId !== base.id ? "Switch to Base" : raw <= 0n ? "Enter an amount" : insufficient ? `Not enough ${market.symbol}` : needsApprove ? `Approve & deposit ${market.symbol}` : `Deposit ${market.symbol}`;
+  const cta = !isConnected ? "Connect wallet" : chainId !== base.id ? "Switch to Base" : raw <= 0n ? "Enter an amount" : insufficient ? `Not enough ${market.symbol}` : needsApprove && !atomic ? `Approve & deposit ${market.symbol}` : `Deposit ${market.symbol}`;
   const ctaDisabled = busy || (isConnected && chainId === base.id && (raw <= 0n || insufficient)) || !isConnected;
 
   const usdIn = amountNum * live.priceUsd;
@@ -158,7 +176,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       {busy && status.msg && <p className="mt-2 text-sm text-mute">{status.msg}</p>}
       {status.phase === "done" && (
         <p className="mt-2 text-sm text-earn">
-          Position opened. <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a>
+          Position opened.{status.hash && <> <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a></>}
         </p>
       )}
 

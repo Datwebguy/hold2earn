@@ -33,7 +33,7 @@ export function AppShell() {
     <div className="mx-auto max-w-6xl px-3 pb-20 sm:px-4">
       <div className="pt-3">
         <nav className="navbar !gap-2 !py-2" aria-label="App">
-          <Link href="/" aria-label="Hold 2 Earn home"><Logo /></Link>
+          <Logo />
           <div className="flex items-center gap-1">
             {(["earn", "positions"] as Tab[]).map((id) => (
               <button key={id} className="tab !px-3 capitalize max-sm:hidden" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>{id}</button>
