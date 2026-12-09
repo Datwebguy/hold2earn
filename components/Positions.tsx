@@ -48,7 +48,7 @@ function Empty({ title, sub, children }: { title: string; sub: string; children?
   );
 }
 
-export function Positions({ markets, onStart }: { markets: Market[]; onStart?: () => void }) {
+export function Positions({ markets, onStart, onCall }: { markets: Market[]; onStart?: () => void; onCall?: (symbol: string, usdcFees: number) => void }) {
   const { address, isConnected } = useConnection();
   const pc = usePublicClient();
   const qc = useQueryClient();
@@ -167,6 +167,11 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
                   <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy || feeUsd <= 0} onClick={() => collect(p)}>
                     {busy === `c${p.tokenId}` ? "Collecting…" : "Collect fees"}
                   </button>
+                  {onCall && (
+                    <button className="btn btn-ghost !py-2 text-sm" onClick={() => onCall(sym, Number(p.fees0) / 10 ** USDC_DECIMALS)}>
+                      Long / short with fees →
+                    </button>
+                  )}
                   <button className="btn btn-primary !py-2 text-sm" disabled={!!busy} onClick={() => close(p, dec)}>
                     {busy === `x${p.tokenId}` ? "Closing…" : "Close & withdraw"}
                   </button>

@@ -1,144 +1,198 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useConnection, useSignMessage } from "wagmi";
-import { viewMessage, type SavedView } from "@/lib/views";
-import { compactMoney, daysUntil, getKpi, viewKey, type View } from "@/lib/kpi";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { concat, encodeFunctionData, formatUnits, maxUint256, parseUnits } from "viem";
+import { useCapabilities, useConnection, usePublicClient, useReadContract, useReadContracts, useSendCallsSync, useWriteContract } from "wagmi";
+import { base } from "wagmi/chains";
+import { erc20Abi } from "@/lib/abis";
+import { DATA_SUFFIX } from "@/lib/attribution";
+import { USDC } from "@/lib/config";
+import { compactMoney, daysUntil, getKpi } from "@/lib/kpi";
+import { canCall } from "@/lib/views";
+import { RC_ADDRESS, rcAbi, STATE, type OnchainMarket } from "@/lib/revenueCall";
 import type { Market } from "@/lib/types";
 
-/**
- * Second half of the product (spec: "simple long/short on one displayed company metric", offchain-first,
- * must not complicate the core flow). One KPI: quarterly revenue vs analyst consensus. Nothing is staked.
- * Opt-in: off by default, the income flow is identical either way.
- */
-export function KpiView({ market }: { market: Market }) {
+const usd = (v: bigint) => `$${Number(formatUnits(v, 6)).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const friendly = (e: any) => (/user rejected|denied/i.test(e?.shortMessage || e?.message || "") ? "Cancelled." : (e?.shortMessage || e?.message || "Something went wrong").slice(0, 160));
+
+/** Long / short on a company's quarterly revenue vs analyst consensus. Real USDC, settled onchain. */
+export function KpiView({ market, prefill = 0 }: { market: Market; prefill?: number }) {
   const k = getKpi(market.symbol);
-  const [view, setView] = useState<View | null>(null);
-  const [on, setOn] = useState(false);
-  const { address } = useConnection();
-  const { signMessageAsync } = useSignMessage();
-  const [saved, setSaved] = useState<SavedView | null>(null);
-  const [cloud, setCloud] = useState(true); // false when the server has no storage: fall back to this device
+  const { address, isConnected } = useConnection();
+  const pc = usePublicClient();
+  const qc = useQueryClient();
+  const { writeContractAsync } = useWriteContract();
+  const { sendCallsSyncAsync } = useSendCallsSync();
+  const caps = useCapabilities({ account: address, query: { enabled: !!address, retry: false } });
+  const atomic = ["supported", "ready"].includes((caps.data as any)?.[base.id]?.atomic?.status ?? "");
+
+  const [side, setSide] = useState<1 | 2>(1);
+  const [amount, setAmount] = useState(prefill > 0 ? String(Math.floor(prefill * 100) / 100) : "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  // Load this wallet's saved pick for this stock and quarter (works on any device).
-  useEffect(() => {
-    setSaved(null);
-    if (!address || !k) return;
-    let live = true;
-    fetch(`/api/views?wallet=${address}`)
-      .then(async (r) => {
-        if (r.status === 503) return live && setCloud(false);
-        const j = (await r.json()) as { views?: SavedView[] };
-        const v = j.views?.find((x) => x.symbol === market.symbol && x.quarterEnd === k.quarterEnd) ?? null;
-        if (live) setSaved(v);
-      })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [address, market.symbol, k]);
+  const count = useReadContract({ address: RC_ADDRESS, abi: rcAbi, functionName: "marketCount", query: { enabled: !!RC_ADDRESS, refetchInterval: 30_000 } });
+  const all = useReadContracts({
+    allowFailure: false,
+    contracts: Array.from({ length: Number(count.data ?? 0n) }, (_, id) => ({ address: RC_ADDRESS!, abi: rcAbi, functionName: "getMarket", args: [BigInt(id)] }) as const),
+    query: { enabled: !!RC_ADDRESS && !!count.data, refetchInterval: 30_000 },
+  });
+  const m: OnchainMarket | undefined = useMemo(() => {
+    const list = (all.data ?? []) as any[];
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].symbol === market.symbol) return { id: i, ...list[i], closeTime: Number(list[i].closeTime), voidAfter: Number(list[i].voidAfter) };
+    return undefined;
+  }, [all.data, market.symbol]);
 
-  useEffect(() => {
-    try {
-      setOn(localStorage.getItem("h2e:view-on") === "1");
-    } catch {}
-  }, []);
+  const mine = useReadContracts({
+    allowFailure: false,
+    contracts: m && address ? ([
+      { address: RC_ADDRESS!, abi: rcAbi, functionName: "stakeOf", args: [BigInt(m.id), address, 1] },
+      { address: RC_ADDRESS!, abi: rcAbi, functionName: "stakeOf", args: [BigInt(m.id), address, 2] },
+      { address: RC_ADDRESS!, abi: rcAbi, functionName: "claimed", args: [BigInt(m.id), address] },
+    ] as const) : [],
+    query: { enabled: !!m && !!address, refetchInterval: 15_000 },
+  });
+  const bal = useReadContract({ address: USDC, abi: erc20Abi, functionName: "balanceOf", args: [address!], query: { enabled: !!address, refetchInterval: 15_000 } });
+  const allowance = useReadContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [address!, RC_ADDRESS!], query: { enabled: !!address && !!RC_ADDRESS } });
 
-  function toggle(next: boolean) {
-    setOn(next);
-    try {
-      localStorage.setItem("h2e:view-on", next ? "1" : "0");
-    } catch {}
-  }
-
-  useEffect(() => {
-    if (!k) return;
-    try {
-      const s = localStorage.getItem(viewKey(market.symbol, k));
-      setView(s ? (JSON.parse(s) as View) : null);
-    } catch {
-      setView(null);
-    }
-  }, [market.symbol, k]);
-
-  if (!k) return null;
-
-  const cur = k.currency ?? "USD";
-  const days = daysUntil(k.reportDate);
-  const reported = days < 0;
-
-  async function choose(side: View["side"]) {
-    setErr("");
-    if (address && cloud) {
-      try {
-        setBusy(true);
-        const time = new Date().toISOString();
-        const signature = await signMessageAsync({ message: viewMessage({ wallet: address, symbol: market.symbol, quarterEnd: k!.quarterEnd, side, time }) });
-        const r = await fetch("/api/views", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: address, symbol: market.symbol, side, time, signature }) });
-        if (r.status === 503) setCloud(false);
-        else {
-          const j = (await r.json()) as { view?: SavedView; error?: string };
-          if (!r.ok || !j.view) return setErr(j.error ?? "Could not save. Try again.");
-          setSaved(j.view);
-          return;
-        }
-      } catch {
-        return setErr("Signature cancelled.");
-      } finally {
-        setBusy(false);
-      }
-    }
-    const v: View = { side, savedAt: new Date().toISOString().slice(0, 10), consensus: k!.revAvg, reportDate: k!.reportDate };
-    setView(v);
-    try {
-      localStorage.setItem(viewKey(market.symbol, k!), JSON.stringify(v));
-    } catch {}
-  }
-  function clear() {
-    setView(null);
-    try {
-      localStorage.removeItem(viewKey(market.symbol, k!));
-    } catch {}
-  }
-
-  const shown: View | null = saved ? { side: saved.side, savedAt: saved.savedAt.slice(0, 10), consensus: saved.consensus, reportDate: saved.reportDate } : view;
-  const shareText = shown ? `My call: ${k.name} revenue ${shown.side === "long" ? "beats" : "misses"} ${compactMoney(k.revAvg, cur)}. Earning fees on ${market.symbol.replace(/c$/, "")} meanwhile with Hold 2 Earn on @base` : "";
+  if (!k || !canCall(market.symbol)) return null;
   const name = k.name;
-  const status = saved?.result
-    ? saved.result === "correct" ? "✓ Right" : "✗ Wrong"
-    : reported ? "Reported" : `${days}d left`;
+  const cur = k.currency ?? "USD";
+
+  const [stakeLong, stakeShort, claimed] = (mine.data ?? [0n, 0n, false]) as [bigint, bigint, boolean];
+  const myStake = stakeLong + stakeShort;
+  const mySide: 0 | 1 | 2 = stakeLong > 0n ? 1 : stakeShort > 0n ? 2 : 0;
+  const pool = m ? m.longPool + m.shortPool : 0n;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const isOpen = !!m && m.state === STATE.Open && nowSec < m.closeTime;
+  const waiting = !!m && m.state === STATE.Open && nowSec >= m.closeTime;
+  const days = daysUntil(k.reportDate);
+
+  let raw = 0n;
+  try { raw = amount ? parseUnits(amount, 6) : 0n; } catch {}
+  const have = (bal.data ?? 0n) as bigint;
+  const sidePool = m ? (side === 1 ? m.longPool : m.shortPool) : 0n;
+  const winIfRight = raw > 0n ? ((raw + (m ? m.longPool + m.shortPool : 0n)) * raw) / (sidePool + raw) : 0n;
+  const lockedSide = mySide !== 0 ? mySide : side;
+
+  async function place() {
+    if (!address || !pc || !m || raw <= 0n) return;
+    setErr(""); setBusy(true);
+    try {
+      const have = await pc.readContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [address, RC_ADDRESS!] });
+      const betData = encodeFunctionData({ abi: rcAbi, functionName: "bet", args: [BigInt(m.id), lockedSide, raw] });
+      if (atomic) {
+        const tag = (d: `0x${string}`) => (DATA_SUFFIX ? concat([d, DATA_SUFFIX]) : d);
+        const calls = [
+          ...(have < raw ? [{ to: USDC, data: tag(encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [RC_ADDRESS!, raw] })) }] : []),
+          { to: RC_ADDRESS!, data: tag(betData) },
+        ];
+        const res = await sendCallsSyncAsync({ calls, forceAtomic: true });
+        if (res.status !== "success") throw new Error("Did not go through.");
+      } else {
+        if (have < raw) {
+          const h = await writeContractAsync({ address: USDC, abi: erc20Abi, functionName: "approve", args: [RC_ADDRESS!, raw], dataSuffix: DATA_SUFFIX });
+          await pc.waitForTransactionReceipt({ hash: h });
+        }
+        await pc.simulateContract({ account: address, address: RC_ADDRESS!, abi: rcAbi, functionName: "bet", args: [BigInt(m.id), lockedSide, raw] });
+        const h = await writeContractAsync({ address: RC_ADDRESS!, abi: rcAbi, functionName: "bet", args: [BigInt(m.id), lockedSide, raw], dataSuffix: DATA_SUFFIX });
+        await pc.waitForTransactionReceipt({ hash: h });
+      }
+      setAmount("");
+      qc.invalidateQueries();
+    } catch (e) { setErr(friendly(e)); } finally { setBusy(false); }
+  }
+
+  async function claim() {
+    if (!address || !pc || !m) return;
+    setErr(""); setBusy(true);
+    try {
+      await pc.simulateContract({ account: address, address: RC_ADDRESS!, abi: rcAbi, functionName: "claim", args: [BigInt(m.id)] });
+      const h = await writeContractAsync({ address: RC_ADDRESS!, abi: rcAbi, functionName: "claim", args: [BigInt(m.id)], dataSuffix: DATA_SUFFIX });
+      await pc.waitForTransactionReceipt({ hash: h });
+      qc.invalidateQueries();
+    } catch (e) { setErr(friendly(e)); } finally { setBusy(false); }
+  }
+
+  const header = (
+    <div>
+      <div className="font-bold">{name} revenue</div>
+      <div className="text-sm text-mute num">
+        vs {compactMoney(k.revAvg, cur)} expected · {m && m.state === STATE.Resolved ? `reported ${compactMoney(Number(m.actual), cur)}` : waiting ? "report pending" : days > 0 ? `${days}d left` : "reporting"}
+      </div>
+    </div>
+  );
+
+  // not live yet
+  if (!RC_ADDRESS || !m) {
+    return (
+      <section className="earn-card !p-4" aria-label="Long or short">
+        <div className="flex items-center justify-between gap-3">
+          {header}
+          <span className="chip bg-panel-2 text-mute">Opens soon</span>
+        </div>
+      </section>
+    );
+  }
+
+  const won = m.state === STATE.Resolved && mySide === m.winner;
+  const lost = m.state === STATE.Resolved && mySide !== 0 && mySide !== m.winner;
+  const winPool = m.winner === 1 ? m.longPool : m.shortPool;
+  const payout = won && winPool > 0n ? (myStake * pool) / winPool : 0n;
 
   return (
-    <section className="earn-card !p-4" aria-label="Revenue view">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-bold">{name} revenue</div>
-          <div className="text-sm text-mute num">vs {compactMoney(k.revAvg, cur)} expected · {status}</div>
-        </div>
-        {!on ? (
-          <button className="btn btn-ghost shrink-0 border border-line !py-2 text-sm" onClick={() => toggle(true)}>{shown ? shown.side === "long" ? "Long ↑" : "Short ↓" : "Call it"}</button>
-        ) : (
-          <button className="shrink-0 rounded-full p-2 text-mute hover:bg-panel-2" onClick={() => toggle(false)} aria-label="Hide">✕</button>
-        )}
-      </div>
+    <section className="earn-card !p-4" aria-label="Long or short">
+      <div className="flex items-start justify-between gap-3">{header}<span className="chip bg-earn/10 text-earn num">{usd(pool)} in play</span></div>
 
-      {on && (
+      {isOpen && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button onClick={() => choose("long")} disabled={reported || busy || !!saved?.result} className={`rounded-2xl py-3 font-bold transition ${shown?.side === "long" ? "bg-earn text-white" : "bg-panel-2 text-fg hover:bg-earn/15"}`}>Beats ↑</button>
-            <button onClick={() => choose("short")} disabled={reported || busy || !!saved?.result} className={`rounded-2xl py-3 font-bold transition ${shown?.side === "short" ? "bg-loss text-white" : "bg-panel-2 text-fg hover:bg-loss/15"}`}>Misses ↓</button>
+            {([[1, "Long ↑", "Beats", m.longPool], [2, "Short ↓", "Misses", m.shortPool]] as const).map(([s, t, sub, p]) => (
+              <button key={s} disabled={mySide !== 0 && mySide !== s} onClick={() => setSide(s)}
+                className={`rounded-2xl px-3 py-2.5 text-left transition disabled:opacity-40 ${lockedSide === s ? (s === 1 ? "bg-earn text-white" : "bg-loss text-white") : "bg-panel-2 hover:bg-fg/5"}`}>
+                <div className="font-bold">{t}</div>
+                <div className={`text-xs num ${lockedSide === s ? "text-white/80" : "text-mute"}`}>{sub} · {usd(p)}</div>
+              </button>
+            ))}
           </div>
-          {busy && <p className="mt-2 text-xs text-mute">Sign in your wallet (free).</p>}
-          {err && <p className="mt-2 text-xs text-loss">{err}</p>}
-          {saved?.result && saved.actual != null && (
-            <p className={`mt-2 text-sm font-semibold num ${saved.result === "correct" ? "text-earn" : "text-loss"}`}>Reported {compactMoney(saved.actual, cur)}</p>
-          )}
-          <div className="mt-2 flex items-center justify-between text-xs text-mute">
-            <span>{shown ? (saved ? "Saved to your wallet" : "Saved on this device") : "No money at stake"}</span>
-            {shown && <a className="font-semibold text-base" target="_blank" rel="noreferrer" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`}>Share</a>}
+
+          <div className="well mt-2 !p-3">
+            <div className="flex items-center justify-between text-xs text-mute">
+              <span>{mySide ? `Your ${mySide === 1 ? "long" : "short"}: ${usd(myStake)}` : "Stake (USDC)"}</span>
+              {isConnected && <button className="num hover:text-fg" onClick={() => have > 0n && setAmount(formatUnits(have, 6))}>Balance {usd(have)} · <b className="text-base">Max</b></button>}
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <input inputMode="decimal" placeholder="0" value={amount} onChange={(e) => /^\d*\.?\d*$/.test(e.target.value) && setAmount(e.target.value)} className="num min-w-0 flex-1 bg-transparent text-2xl font-bold outline-none focus-visible:outline-none" aria-label="USDC stake" />
+              {prefill > 0 && <button className="chip bg-earn/10 text-earn" onClick={() => setAmount(String(Math.floor(prefill * 100) / 100))}>Use earnings {`$${prefill.toFixed(2)}`}</button>}
+            </div>
+            {raw > 0n && <div className="mt-1 text-xs text-mute num">Wins ~{usd(winIfRight)} if right · lose {usd(raw)} if wrong</div>}
           </div>
+
+          <button className="btn btn-primary mt-2 w-full" disabled={busy || (isConnected && (raw <= 0n || raw > have))}
+            onClick={() => (isConnected ? place() : window.dispatchEvent(new Event("h2e:connect")))}>
+            {busy ? "Confirm in wallet…" : !isConnected ? "Connect wallet" : raw > have ? "Not enough USDC" : raw <= 0n ? "Enter amount" : `${lockedSide === 1 ? "Long" : "Short"} ${usd(raw)}`}
+          </button>
         </>
       )}
+
+      {waiting && <p className="mt-3 text-sm text-mute">{mySide ? `Your ${mySide === 1 ? "long" : "short"} ${usd(myStake)} is locked until the report.` : "Closed. Waiting for the report."}</p>}
+
+      {m.state === STATE.Resolved && mySide !== 0 && (
+        <div className={`mt-3 rounded-2xl px-4 py-3 ${won ? "bg-earn/12 text-earn" : "bg-loss/12 text-loss"}`}>
+          <div className="font-bold">{won ? `You won ${usd(payout)}` : "Not this time"}</div>
+          {won && !claimed && <button className="btn btn-primary mt-2 w-full" disabled={busy} onClick={claim}>{busy ? "Confirm…" : "Collect winnings"}</button>}
+          {won && claimed && <div className="text-xs">Collected.</div>}
+          {lost && <div className="text-xs">You said {mySide === 1 ? "long" : "short"}; it {m.winner === 1 ? "beat" : "missed"}.</div>}
+        </div>
+      )}
+      {m.state === STATE.Void && myStake > 0n && (
+        <div className="mt-3 rounded-2xl bg-panel-2 px-4 py-3">
+          <div className="font-bold">Refund {usd(myStake)}</div>
+          {!claimed ? <button className="btn btn-primary mt-2 w-full" disabled={busy} onClick={claim}>{busy ? "Confirm…" : "Get it back"}</button> : <div className="text-xs text-mute">Refunded.</div>}
+        </div>
+      )}
+      {err && <p className="mt-2 text-xs text-loss">{err}</p>}
     </section>
   );
 }
