@@ -229,7 +229,7 @@ export function Builder({ market }: { market: Market }) {
             Position opened. <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a> — it appears under “Your positions” below.
           </p>
         )}
-        <p className="mt-2 text-[11px] text-mute">You sign every transaction yourself. Hold 2 Earn never holds your funds and has no custom contracts: positions are standard Aerodrome Slipstream NFTs owned by your wallet.</p>
+        <p className="mt-2 text-[11px] text-mute">You sign every transaction yourself. Hold 2 Earn never holds your funds and keeps nothing of yours: your position stays in your own wallet.</p>
       </div>
     </div>
   );

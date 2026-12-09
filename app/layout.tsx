@@ -3,9 +3,9 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "Hold 2 Earn · Earn fees on tokenized stocks you already hold",
+  title: "Hold 2 Earn · Hold stocks. Earn fees.",
   description:
-    "Deposit a Base tokenized stock. Hold 2 Earn places it as concentrated liquidity above the current price so you earn fees while you hold. Clear terms, one screen, close any time.",
+    "Hold tokenized stocks on Base and earn fees while you keep them. Clear terms before you sign. Close any time.",
   openGraph: { title: "Hold 2 Earn", description: "Put your tokenized stocks to work on Base.", type: "website" },
 };
 
