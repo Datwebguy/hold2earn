@@ -48,7 +48,7 @@ export function Landing() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <div className="lp">
+    <main className="lp">
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
         <MeshGradient
           className="absolute inset-0 -z-10 h-full w-full"
@@ -183,6 +183,6 @@ export function Landing() {
           <p>Nothing here is investment, legal or tax advice or an offer. Earning fees can lose value compared with simply holding. You are responsible for your own compliance. Not affiliated with, endorsed by, or partnered with Base, Coinbase or any issuer.</p>
         </footer>
       </div>
-    </div>
+    </main>
   );
 }

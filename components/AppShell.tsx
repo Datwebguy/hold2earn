@@ -44,6 +44,7 @@ export function AppShell() {
       </div>
 
       <main className="mx-auto mt-6 w-full max-w-[480px] sm:mt-10">
+        <h1 className="sr-only">Hold 2 Earn: earn fees on your tokenized stocks</h1>
         <div className="mb-3 flex gap-1 sm:hidden">
           {(["earn", "positions"] as Tab[]).map((id) => (
             <button key={id} className="tab capitalize" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>{id}</button>

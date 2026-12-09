@@ -149,7 +149,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
           {PRESETS.map((p) => (
             <button key={p.id} onClick={() => setPresetId(p.id)} className={`rounded-full py-2 text-sm font-bold transition ${p.id === presetId ? "bg-fg text-white" : "text-mute hover:text-fg"}`}>
-              {p.label} <span className="hidden font-medium opacity-70 sm:inline">+{p.lowerPct}–{p.upperPct}%</span>
+              {p.label} <span className="hidden font-medium opacity-90 sm:inline">+{p.lowerPct}–{p.upperPct}%</span>
             </button>
           ))}
         </div>
