@@ -42,3 +42,22 @@ export function matchQuarter<T extends { date: string }>(rows: T[], quarterEnd: 
   const target = Date.parse(quarterEnd + "T00:00:00Z");
   return rows.find((r) => Math.abs(Date.parse(r.date.slice(0, 10) + "T00:00:00Z") - target) <= 20 * 86_400_000);
 }
+
+export type SecFact = { start?: string; end: string; val: number; form?: string };
+const DAY = 86_400_000;
+const t = (d: string) => Date.parse(d.slice(0, 10) + "T00:00:00Z");
+const days = (f: SecFact) => (f.start ? (t(f.end) - t(f.start)) / DAY : 0);
+
+/**
+ * Quarterly revenue from SEC XBRL facts. Uses a ~3-month fact ending near quarterEnd; for a fiscal Q4
+ * (only reported inside the annual 10-K) it takes the full year minus the 9-month year-to-date.
+ */
+export function quarterFromSec(facts: SecFact[], quarterEnd: string): number | null {
+  const near = (f: SecFact) => Math.abs(t(f.end) - t(quarterEnd)) <= 20 * DAY;
+  const q = facts.find((f) => near(f) && days(f) >= 80 && days(f) <= 100);
+  if (q) return q.val;
+  const fy = facts.find((f) => near(f) && days(f) >= 350 && days(f) <= 380);
+  if (!fy?.start) return null;
+  const nine = facts.find((f) => f.start && Math.abs(t(f.start) - t(fy.start!)) <= 5 * DAY && days(f) >= 260 && days(f) <= 285);
+  return nine ? fy.val - nine.val : null;
+}
