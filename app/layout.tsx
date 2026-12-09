@@ -8,10 +8,10 @@ const body = Manrope({ subsets: ["latin"], variable: "--font-body", weight: ["40
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hold2earn-base.vercel.app"),
-  title: "Hold 2 Earn · Hold stocks. Earn fees.",
+  title: "Hold 2 Earn · Hold stocks. Earn fees. Get more stocks.",
   description:
-    "Hold tokenized stocks on Base and earn fees while you keep them. Clear terms before you sign. Close any time.",
-  openGraph: { title: "Hold 2 Earn", description: "Put your tokenized stocks to work on Base.", type: "website" },
+    "Deposit a tokenized stock on Base and earn fees while you hold it. One tap turns those fees into more of the stock. Clear terms before you sign. Close any time.",
+  openGraph: { title: "Hold 2 Earn", description: "Hold stocks. Earn fees. Get more stocks.", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

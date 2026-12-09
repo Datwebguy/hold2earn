@@ -6,7 +6,7 @@ import { StockMarquee } from "@/components/StockMarquee";
 import { MeshGradient } from "@paper-design/shaders-react";
 
 const faqs: [string, string][] = [
-  ["What is Hold 2 Earn?", "A way to earn fees on tokenized stocks you already own. You deposit a stock, choose how far above today's price you'd be happy to sell, and it earns fees from traders while you hold."],
+  ["What is Hold 2 Earn?", "A way to earn fees on tokenized stocks you already own, then turn those fees into more of the same stock. You deposit a stock, choose how far above today's price you'd be happy to sell, and it earns fees from traders while you hold."],
   ["Do I have to sell my stock?", "No. While the price stays below your range, you keep all of your stock. Only if the price rises into your range does some of it get sold, at prices higher than today's."],
   ["What do I give up?", "Some of the upside. If the price rockets past your range, you'd have made more by simply holding. You see this number before you sign, as 'upside given up'."],
   ["Can I lose money?", "Yes. If the stock falls you keep the stock and its full downside, and fees only partly offset that. Fees are not guaranteed and stop when the price is outside your range."],
@@ -18,7 +18,7 @@ const faqs: [string, string][] = [
 const steps: [string, string, string][] = [
   ["01", "Pick a stock", "Choose from every tokenized stock on Base that has a live market."],
   ["02", "Review the terms", "See your range, what you earn, the most you could sell and what you give up. Then choose a range: tight, balanced or wide."],
-  ["03", "Earn and close", "Fees build while the price trades through your range. Collect them or close any time."],
+  ["03", "Earn, then grow", "Fees build while the price trades through your range. One tap buys more of the same stock with them, or collect them, or close any time."],
 ];
 
 const terms: [string, string][] = [
@@ -74,9 +74,11 @@ export function Landing() {
             Hold stocks.
             <br />
             Earn fees.
+            <br />
+            Get more stocks.
           </h1>
           <p className="hero-in mt-6 max-w-xl text-lg text-white/80" style={{ animationDelay: "240ms" }}>
-            Your stocks earn while you keep them. Take them back any time.
+            Your stocks earn while you keep them, and one tap turns the fees into more of the stock.
           </p>
           <div className="hero-in mt-10 flex flex-wrap justify-center gap-3" style={{ animationDelay: "360ms" }}>
             <a href="/" className="lp-pill !bg-white !text-[#0a1240] shadow-2xl">Launch app →</a>
