@@ -79,9 +79,9 @@ export function Landing() {
             </nav>
           </header>
         </div>
-        <div className="mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-5 pb-24 text-center">
+        <div className="hero-block mx-auto flex max-w-4xl flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 text-center">
           <div className="hero-in rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-bold tracking-[0.16em] uppercase backdrop-blur">Tokenized stocks on Base</div>
-          <h1 className="hero-in mt-6 text-6xl leading-[0.95] font-bold md:text-8xl" style={{ animationDelay: "120ms" }}>
+          <h1 className="hero-in hero-title mt-6 text-6xl leading-[0.95] font-bold md:text-8xl" style={{ animationDelay: "120ms" }}>
             Hold stocks.
             <br />
             Earn fees.
