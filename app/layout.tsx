@@ -7,6 +7,7 @@ const head = Space_Grotesk({ subsets: ["latin"], variable: "--font-head", weight
 const body = Manrope({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hold2earn-base.vercel.app"),
   title: "Hold 2 Earn · Hold stocks. Earn fees.",
   description:
     "Hold tokenized stocks on Base and earn fees while you keep them. Clear terms before you sign. Close any time.",
