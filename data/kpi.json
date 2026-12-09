@@ -1,0 +1,21 @@
+{
+  "_comment": "Snapshot of next-quarter revenue consensus per stock. Source: Yahoo Finance earnings page via Firecrawl Alexandria (finance-yahoo-com/equities/earnings), observed 2026-12-09. Marvell (MRVL) deliberately omitted: its Yahoo record was internally inconsistent (next estimate equal to the already-reported quarter). epsBeats = last quarters, oldest to newest, 1 = reported EPS beat consensus. Refresh before use: values go stale after each report.",
+  "observedAt": "2026-12-09",
+  "currency_default": "USD",
+  "stocks": {
+    "NVDAc": { "name": "NVIDIA", "reportDate": "2027-02-24", "confirmed": false, "quarterEnd": "2027-01-31", "revAvg": 130267793180, "revLow": 116668000000, "revHigh": 138004000000, "analysts": 41, "revYearAgo": 68127000000, "epsBeats": [1, 1, 1, 1] },
+    "SNDKc": { "name": "Sandisk", "reportDate": "2027-02-10", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 12486089980, "revLow": 12162000000, "revHigh": 13023891000, "analysts": 17, "revYearAgo": 3025000000, "epsBeats": [1, 1, 1, 1] },
+    "METAc": { "name": "Meta Platforms", "reportDate": "2027-01-27", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 75177889320, "revLow": 74010000000, "revHigh": 76065000000, "analysts": 47, "revYearAgo": 59893000000, "epsBeats": [1, 1, 0, 0] },
+    "GOOGLc": { "name": "Alphabet", "reportDate": "2027-02-03", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 142311911850, "revLow": 139000000000, "revHigh": 148055000000, "analysts": 39, "revYearAgo": 113828000000, "epsBeats": [1, 1, 1, 0] },
+    "MSFTc": { "name": "Microsoft", "reportDate": "2027-01-27", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 96690198770, "revLow": 95582000000, "revHigh": 97868000000, "analysts": 39, "revYearAgo": 81273000000, "epsBeats": [1, 1, 1, 1] },
+    "AAPLc": { "name": "Apple", "reportDate": "2027-01-28", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 156576206880, "revLow": 155078000000, "revHigh": 158132000000, "analysts": 23, "revYearAgo": 143756000000, "epsBeats": [1, 1, 1, 1] },
+    "ORCLc": { "name": "Oracle", "reportDate": "2026-12-14", "confirmed": true, "quarterEnd": "2026-11-30", "revAvg": 21325430780, "revLow": 21190000000, "revHigh": 21518000000, "analysts": 29, "revYearAgo": 16058000000, "epsBeats": [1, 1, 1, 1] },
+    "HIMSc": { "name": "Hims & Hers", "reportDate": "2027-03-01", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 887695790, "revLow": 879500000, "revHigh": 925201870, "analysts": 12, "revYearAgo": 617818000, "epsBeats": [1, 0, 0, 0] },
+    "TTWOc": { "name": "Take-Two Interactive", "reportDate": "2027-02-09", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 4135218190, "revLow": 3428000000, "revHigh": 5410200000, "analysts": 16, "revYearAgo": 1757100000, "epsBeats": [0, 1, 1, 1] },
+    "BEc": { "name": "Bloom Energy", "reportDate": "2027-02-04", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 1462074060, "revLow": 1396900000, "revHigh": 1564700000, "analysts": 16, "revYearAgo": 777683000, "epsBeats": [1, 1, 1, 1] },
+    "MCDc": { "name": "McDonald's", "reportDate": "2027-02-11", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 7084766890, "revLow": 6873879210, "revHigh": 7200730000, "analysts": 25, "revYearAgo": 7009000000, "epsBeats": [1, 1, 1, 1] },
+    "WDCc": { "name": "Western Digital", "reportDate": "2027-01-28", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 5126915500, "revLow": 5066000000, "revHigh": 5252819000, "analysts": 18, "revYearAgo": 3017000000, "epsBeats": [1, 1, 1, 1] },
+    "SPCXc": { "name": "Space Exploration Technologies", "reportDate": "2027-02-09", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 22747957020, "revLow": 19094500000, "revHigh": 25030000000, "analysts": 26, "revYearAgo": null, "epsBeats": [1, 1] },
+    "SKHYc": { "name": "SK hynix", "currency": "KRW", "reportDate": "2027-01-27", "confirmed": false, "quarterEnd": "2026-12-31", "revAvg": 130035175130000, "revLow": 124000000000000, "revHigh": 151041000000000, "analysts": 29, "revYearAgo": 32826654000000, "epsBeats": [1, 1, 1, 0] }
+  }
+}

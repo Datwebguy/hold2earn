@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Builder } from "@/components/Builder";
+import { KpiView } from "@/components/KpiView";
 import { MarketList } from "@/components/MarketList";
 import { Positions } from "@/components/Positions";
 import { WalletButton } from "@/components/WalletButton";
@@ -59,6 +60,7 @@ export default function Home() {
         </div>
         <div className="space-y-6">
           {selected && <Builder key={selected.address} market={selected} />}
+          {selected && <KpiView key={`kpi-${selected.address}`} market={selected} />}
           <Positions markets={markets} />
         </div>
       </div>
