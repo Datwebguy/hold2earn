@@ -3,7 +3,7 @@
 Source of truth: the six files in the resource pack (`README`, `PROJECT`, `PRODUCT`, `ARCHITECTURE`, `AGENT`, `RESOURCES`), checked against the official page https://www.base.org/stocksmaxxing and its rules. Last updated 2026-12-09.
 
 ## 1. What we are building (one sentence)
-Deposit a Base tokenized stock; the product places it as concentrated liquidity in a range **above** the current price so the holder earns fees while holding. One optional long/short view on a single company metric sits on the same screen.
+Deposit a Base tokenized stock; the product places it as concentrated liquidity in a range **above** the current price so the holder earns fees while holding. The fees can buy more of the same stock in one tap, and a range the price has left behind can be moved back above the price in one step (Base idea #5: "the app managing ranges and risk for you").
 
 **Track:** Programmable Stock Markets (Base Stocks Maxxing). Entry type: new product. One track only (rules: one submission per track, a project wins in one track).
 
@@ -18,6 +18,7 @@ Deposit a Base tokenized stock; the product places it as concentrated liquidity 
 | 5 | Show range, collateral, estimated fees, upside given up, downside kept | Done | `Builder.tsx` terms panel + payoff table |
 | 6 | Fees accrue while price is in the range | Done, with the honest caveat that fees accrue only inside the range | `Positions.tsx` |
 | 7 | Use the fees: buy more of the same stock | Done: one button collects the USDC fees and swaps them into more of the stock (Slipstream router, one signature on smart wallets) | `Positions.tsx` |
+| 7b | Move the range back above price when the price falls away | Done: one tap closes and re-deposits the same stock in a new range (Tight / Balanced / Wide), simulated on live state | `Positions.tsx` |
 | 8 | Close any time, get stock + fees | Done (decrease + collect + burn, one tx) | `Positions.tsx` |
 
 ## 3. What the product must show (from Base's guidance, RESOURCES.md)
@@ -25,7 +26,7 @@ Premium/fees earned, collateral, maximum obligation, upside given up, downside k
 
 ## 4. Explicitly NOT building (PROJECT.md / PRODUCT.md / AGENT.md)
 - No full options exchange, no RFQ covered-call vault.
-- No agents that trade for the user, no auto-managed ranges.
+- No agents that trade for the user. Ranges are managed by the user with one tap ("Move range"), never moved automatically.
 - No complex portfolio builder, no multi-chain, no multi-market platform.
 - No extra features beyond this plan ("do not invent features that make the product harder to explain or demo").
 
@@ -43,7 +44,7 @@ Verified onchain (not assumed): CLFactory `0x9CB2…7a76`; NFPM `0x4857…c60b` 
 - Live on Base mainnet: **pending deploy**
 - Real deposit → position → fee accrual → close flow: code done; mint and close **simulated on live state**; a real-funds run is **pending** (needs a wallet with funds, see 9)
 - Clear one-screen explanation: done
-- Optional long/short view present: done
+- Use of fees (buy more stock) and Move range: done, simulated on live state
 - Public build updates: **pending** (X posts tagging @buildonbase)
 
 ## 8. How we are judged (RESOURCES.md): 50% traction, 25% product, 25% build in public

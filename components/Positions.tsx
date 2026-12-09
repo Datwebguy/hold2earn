@@ -8,7 +8,7 @@ import { useCapabilities, useConnection, usePublicClient, useSendCallsSync, useW
 import { base } from "wagmi/chains";
 import { erc20Abi, factoryAbi, nfpmAbi, poolAbi, routerAbi } from "@/lib/abis";
 import { DATA_SUFFIX } from "@/lib/attribution";
-import { amountsForLiquidity, rangeStatus, tickToUsd, USDC_DECIMALS } from "@/lib/clmath";
+import { amountsForLiquidity, applySlippage, planRange, PRESETS, rangeStatus, tickToUsd, USDC_DECIMALS } from "@/lib/clmath";
 import { CL_FACTORY, NFPM, SWAP_ROUTER, USDC } from "@/lib/config";
 import { num, usd } from "@/lib/format";
 import type { Market } from "@/lib/types";
@@ -26,9 +26,9 @@ type Pos = {
 };
 
 const UI_STATUS = {
-  "stock-only": { label: "Holding stock · waiting for price to reach range", cls: "bg-base/15 text-base-soft" },
-  "in-range": { label: "In range · earning fees now", cls: "bg-earn/15 text-earn" },
-  "sold-out": { label: "Price above range · stock sold for dollars", cls: "bg-warn/15 text-warn" },
+  "stock-only": { label: "Waiting for the price to reach your range", cls: "bg-base/15 text-base-soft" },
+  "in-range": { label: "Earning now", cls: "bg-earn/15 text-earn" },
+  "sold-out": { label: "Sold at your range · now USDC", cls: "bg-warn/15 text-warn" },
 } as const;
 
 function friendly(e: any): string {
@@ -59,6 +59,8 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
   const atomic = ["supported", "ready"].includes((caps.data as any)?.[base.id]?.atomic?.status ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [moving, setMoving] = useState<bigint | null>(null);
+  const [presetId, setPresetId] = useState<(typeof PRESETS)[number]["id"]>("balanced");
   const bySymbol = new Map(markets.map((m) => [m.address.toLowerCase(), m]));
 
   const q = useQuery({
@@ -145,6 +147,57 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
       return writeContractAsync({ address: SWAP_ROUTER, abi: routerAbi, functionName: "exactInputSingle", args: [swap], dataSuffix: DATA_SUFFIX });
     });
 
+  /** Close this position and open a fresh one above today's price with the same stock. One signature on smart wallets. */
+  const moveRange = (p: Pos, dec: number) =>
+    run(`m${p.tokenId}`, async () => {
+      const preset = PRESETS.find((x) => x.id === presetId)!;
+      const pool = await pc!.readContract({ address: CL_FACTORY, abi: factoryAbi, functionName: "getPool", args: [USDC, p.stock, p.tickSpacing] });
+      const slot = await pc!.readContract({ address: pool, abi: poolAbi, functionName: "slot0" });
+      const tick = Number(slot[1]);
+      const [a0, a1] = amountsForLiquidity(Number(p.liquidity), p.tickLower, p.tickUpper, tick);
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 20 * 60);
+      const closeData = [
+        encodeFunctionData({ abi: nfpmAbi, functionName: "decreaseLiquidity", args: [{ tokenId: p.tokenId, liquidity: p.liquidity, amount0Min: BigInt(Math.floor(a0 * 0.99)), amount1Min: BigInt(Math.floor(a1 * 0.99)), deadline }] }),
+        encodeFunctionData({ abi: nfpmAbi, functionName: "collect", args: [collectArgs(p.tokenId)] }),
+        encodeFunctionData({ abi: nfpmAbi, functionName: "burn", args: [p.tokenId] }),
+      ];
+      const range = planRange({ currentTick: tick, spacing: p.tickSpacing, stockDecimals: dec, lowerPct: preset.lowerPct, upperPct: preset.upperPct });
+      const mintWith = (amount: bigint) => ({
+        token0: USDC, token1: p.stock, tickSpacing: p.tickSpacing, tickLower: range.tickLower, tickUpper: range.tickUpper,
+        amount0Desired: 0n, amount1Desired: amount, amount0Min: 0n, amount1Min: applySlippage(amount, 50),
+        recipient: address!, deadline, sqrtPriceX96: 0n,
+      }) as const;
+      const tag = (d: `0x${string}`) => (DATA_SUFFIX ? concat([d, DATA_SUFFIX]) : d);
+      const allowance = () => pc!.readContract({ address: p.stock, abi: erc20Abi, functionName: "allowance", args: [address!, NFPM] });
+
+      if (atomic) {
+        const amount = BigInt(Math.floor((a1 + Number(p.fees1)) * 0.999)); // 0.1% buffer so the new deposit never asks for more than came back
+        if (amount <= 0n) throw new Error("Nothing to move: this position has no stock left.");
+        const res = await sendCallsSyncAsync({
+          calls: [
+            { to: NFPM, data: tag(encodeFunctionData({ abi: nfpmAbi, functionName: "multicall", args: [closeData] })) },
+            ...((await allowance()) < amount ? [{ to: p.stock, data: tag(encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [NFPM, amount] })) }] : []),
+            { to: NFPM, data: tag(encodeFunctionData({ abi: nfpmAbi, functionName: "mint", args: [mintWith(amount)] })) },
+          ],
+          forceAtomic: true,
+        });
+        if (res.status !== "success") throw new Error("Did not go through.");
+        return res.receipts![res.receipts!.length - 1].transactionHash;
+      }
+      const balance = () => pc!.readContract({ address: p.stock, abi: erc20Abi, functionName: "balanceOf", args: [address!] });
+      const before = await balance();
+      await pc!.simulateContract({ account: address!, address: NFPM, abi: nfpmAbi, functionName: "multicall", args: [closeData] });
+      const h1 = await writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "multicall", args: [closeData], dataSuffix: DATA_SUFFIX });
+      await pc!.waitForTransactionReceipt({ hash: h1 });
+      const amount = (await balance()) - before; // exactly what came back from this position
+      if ((await allowance()) < amount) {
+        const h2 = await writeContractAsync({ address: p.stock, abi: erc20Abi, functionName: "approve", args: [NFPM, amount], dataSuffix: DATA_SUFFIX });
+        await pc!.waitForTransactionReceipt({ hash: h2 });
+      }
+      await pc!.simulateContract({ account: address!, address: NFPM, abi: nfpmAbi, functionName: "mint", args: [mintWith(amount)] });
+      return writeContractAsync({ address: NFPM, abi: nfpmAbi, functionName: "mint", args: [mintWith(amount)], dataSuffix: DATA_SUFFIX });
+    });
+
   const close = (p: Pos, dec: number) =>
     run(`x${p.tokenId}`, async () => {
       const [a0, a1] = amountsForLiquidity(Number(p.liquidity), p.tickLower, p.tickUpper, p.currentTick);
@@ -192,12 +245,13 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
                   </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs ${st.cls}`}>{st.label}</span>
                 </div>
-                <div className="mt-3 grid gap-3 text-sm num sm:grid-cols-4">
-                  <Stat k="Range" v={`${usd(tickToUsd(p.tickUpper, dec))} → ${usd(tickToUsd(p.tickLower, dec))}`} />
-                  <Stat k="Now holding" v={`${num(stock, 4)} ${sym}${usdc > 0.005 ? ` + ${usd(usdc)}` : ""}`} />
+                <div className="mt-3 grid grid-cols-2 gap-3 text-sm num sm:grid-cols-4">
+                  <Stat k="Your range" v={`${usd(tickToUsd(p.tickUpper, dec))} → ${usd(tickToUsd(p.tickLower, dec))}`} />
+                  <Stat k="You hold" v={`${num(stock, 4)} ${sym}${usdc > 0.005 ? ` + ${usd(usdc)}` : ""}`} />
                   <Stat k="Price now" v={usd(price)} />
-                  <Stat k="Fees earned (unclaimed)" v={usd(feeUsd)} tone="earn" />
+                  <Stat k="Fees earned" v={usd(feeUsd)} tone="earn" />
                 </div>
+                {status === "stock-only" && <p className="mt-2 text-xs text-mute num">Your range starts {num((tickToUsd(p.tickUpper, dec) / price - 1) * 100, 1)}% above the price.</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy || feeUsd <= 0} onClick={() => collect(p)}>
                     {busy === `c${p.tokenId}` ? "Collecting…" : "Collect fees"}
@@ -205,10 +259,33 @@ export function Positions({ markets, onStart }: { markets: Market[]; onStart?: (
                   <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy || Number(p.fees0) / 10 ** USDC_DECIMALS < 0.05} onClick={() => buyMore(p, dec)}>
                     {busy === `b${p.tokenId}` ? "Buying…" : `Buy more ${sym} with fees`}
                   </button>
+                  {status !== "sold-out" && (
+                    <button className="btn btn-ghost !py-2 text-sm" disabled={!!busy} onClick={() => setMoving(moving === p.tokenId ? null : p.tokenId)}>
+                      Move range
+                    </button>
+                  )}
                   <button className="btn btn-primary !py-2 text-sm" disabled={!!busy} onClick={() => close(p, dec)}>
                     {busy === `x${p.tokenId}` ? "Closing…" : "Close & withdraw"}
                   </button>
                 </div>
+                {moving === p.tokenId && (
+                  <div className="mt-3 rounded-xl bg-white p-3 ring-1 ring-line">
+                    <div className="text-sm font-semibold">Move your range above today&apos;s price</div>
+                    <div className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-panel-2 p-1">
+                      {PRESETS.map((x) => (
+                        <button key={x.id} onClick={() => setPresetId(x.id)} className={`rounded-full py-1.5 text-sm font-bold transition ${presetId === x.id ? "bg-fg text-white" : "text-mute hover:text-fg"}`}>{x.label}</button>
+                      ))}
+                    </div>
+                    {(() => {
+                      const pr = PRESETS.find((x) => x.id === presetId)!;
+                      const r = planRange({ currentTick: p.currentTick, spacing: p.tickSpacing, stockDecimals: dec, lowerPct: pr.lowerPct, upperPct: pr.upperPct });
+                      return <p className="mt-2 text-sm text-mute num">New range {usd(r.startUsd)} → {usd(r.endUsd)}. Your stock moves with it; fees you have earned are collected.</p>;
+                    })()}
+                    <button className="btn btn-primary mt-2 w-full !py-2 text-sm" disabled={!!busy} onClick={() => moveRange(p, dec)}>
+                      {busy === `m${p.tokenId}` ? "Moving…" : "Move range"}
+                    </button>
+                  </div>
+                )}
               </li>
             );
           })}

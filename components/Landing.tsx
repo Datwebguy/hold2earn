@@ -10,6 +10,7 @@ const faqs: [string, string][] = [
   ["Do I have to sell my stock?", "No. While the price stays below your range, you keep all of your stock. Only if the price rises into your range does some of it get sold, at prices higher than today's."],
   ["What do I give up?", "Some of the upside. If the price rockets past your range, you'd have made more by simply holding. You see this number before you sign, as 'upside given up'."],
   ["Can I lose money?", "Yes. If the stock falls you keep the stock and its full downside, and fees only partly offset that. Fees are not guaranteed and stop when the price is outside your range."],
+  ["What if the price falls below my range?", "You keep your stock and stop earning until the price comes back. In Positions, tap Move range to place a new range above today's price with the same stock, in one step."],
   ["Can I take my stock back?", "Any time. Close your position and you get back your stock, any dollars from sales, and the fees you earned. There is no lock-up."],
   ["Who holds my money?", "You do. Every step is signed in your own wallet and Hold 2 Earn never holds your funds."],
   ["Who can use it?", "People outside the United States and sanctioned regions. Tokenized stocks are issued by Coinbase and do not give you ownership or voting rights in the company."],
@@ -142,23 +143,6 @@ export function Landing() {
                 <p className="mt-1.5 text-[var(--lp-mute)]">{d}</p>
               </div>
             ))}
-          </div>
-        </section>
-
-        {/* View */}
-        <section className="pb-24">
-          <div className="lp-card reveal grid items-center gap-8 p-8 md:grid-cols-[1.2fr_1fr] md:p-12">
-            <div>
-              <div className="lp-eyebrow">Your view</div>
-              <h2 className="mt-3 text-4xl leading-tight font-bold md:text-6xl">Back your view on the company.</h2>
-              <p className="mt-4 max-w-lg text-lg text-[var(--lp-mute)]">
-                Think a company will beat or miss what analysts expect for its quarterly revenue? Call it, right next to your earning position. It is optional and never gets in the way.
-              </p>
-            </div>
-            <div className="flex gap-3 md:flex-col">
-              <div className="flex-1 rounded-2xl bg-[#e6faf1] p-5 text-center text-xl font-extrabold text-[#0a9a5c]">Long · beats</div>
-              <div className="flex-1 rounded-2xl bg-[#ffecef] p-5 text-center text-xl font-extrabold text-[#e0274a]">Short · misses</div>
-            </div>
           </div>
         </section>
 

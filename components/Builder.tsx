@@ -112,8 +112,10 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
 
   const usdIn = amountNum * live.priceUsd;
   const perDay = terms?.feesPerDayInRangeUsd ?? 0;
-  const sellFrom = live.priceUsd * (1 + preset.lowerPct / 100);
-  const sellTo = live.priceUsd * (1 + preset.upperPct / 100);
+  // the exact range that will be deposited (snapped to the pool's price steps), not a rounded %
+  const planned = planRange({ currentTick: live.tick, spacing: market.tickSpacing, stockDecimals: market.decimals, lowerPct: preset.lowerPct, upperPct: preset.upperPct });
+  const sellFrom = planned.startUsd;
+  const sellTo = planned.endUsd;
 
   return (
     <div className="earn-card">
@@ -140,7 +142,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       {/* Sell range, drawn */}
       <div className="mt-2 well">
         <div className="flex items-center justify-between text-sm text-mute">
-          <span>Sell range</span>
+          <span>Your range</span>
           <span className="num font-semibold text-fg">{usd(sellFrom)} – {usd(sellTo)}</span>
         </div>
         <RangeBar lower={preset.lowerPct} upper={preset.upperPct} />
@@ -155,7 +157,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
 
       {/* You earn */}
       <div className="mt-2 well earn-well flex items-center justify-between gap-3">
-        <span className="text-sm text-mute">Est. fees</span>
+        <span className="text-sm text-mute">Estimated fees</span>
         <span className="whitespace-nowrap text-2xl font-bold text-earn num" title="Only while the price is inside your range. Past fees don't promise future ones.">
           {terms ? `~${usd(perDay)}` : "$0"}<span className="text-sm font-semibold text-mute"> /day in range</span>
         </span>
@@ -176,7 +178,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       {busy && status.msg && <p className="mt-2 text-sm text-mute">{status.msg}</p>}
       {status.phase === "done" && (
         <p className="mt-2 text-sm text-earn">
-          Position opened.{status.hash && <> <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a></>}
+          Deposited.{status.hash && <> <a className="underline" target="_blank" rel="noreferrer" href={`https://basescan.org/tx/${status.hash}`}>View transaction</a></>}
         </p>
       )}
 
@@ -187,7 +189,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
         </summary>
         {terms && (
           <dl className="mt-1 divide-y divide-line/70 text-sm">
-            <Row k="Collateral" v={`${num(terms.collateralTokens, 4)} ${market.symbol} · ${usd(terms.collateralUsd)}`} />
+            <Row k="You deposit" v={`${num(terms.collateralTokens, 4)} ${market.symbol} · ${usd(terms.collateralUsd)}`} />
             <Row k="Most you can sell" v={`${num(terms.maxSellTokens, 4)} at ~${usd(terms.avgSaleUsd)} = ${usd(terms.maxProceedsUsd)}`} />
             <Row k="Upside given up" v={`Above ${usd(terms.range.startUsd)}`} tone="warn" />
             <Row k="Downside kept" v="All of it, as if you held" tone="warn" />
@@ -201,10 +203,10 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
                 <tr>
                   <th className="py-1 text-left font-normal">Move</th>
                   <th className="text-right font-normal">Price</th>
-                  <th className="text-right font-normal">Hold</th>
-                  <th className="text-right font-normal">With H2E</th>
+                  <th className="text-right font-normal">Just holding</th>
+                  <th className="text-right font-normal">Deposited</th>
                   <th className="text-right font-normal">Difference</th>
-                  <th className="text-right font-normal">Kept</th>
+                  <th className="text-right font-normal">Stock left</th>
                 </tr>
               </thead>
               <tbody>
