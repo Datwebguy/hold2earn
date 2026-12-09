@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { PRESETS } from "@/lib/clmath";
 import { buildTerms } from "@/lib/economics";
 import type { Market } from "@/lib/types";
@@ -39,7 +40,7 @@ export function StockPicker({ markets, value, onChange }: { markets: Market[]; v
         <span>{value ? value.symbol.replace(/c$/, "") : "Select"}</span>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0a1240]/40 backdrop-blur-sm sm:items-center" onClick={() => setOpen(false)} role="dialog" aria-modal aria-label="Choose a stock">
           <div className="sheet-in flex max-h-[82vh] w-full flex-col rounded-t-[28px] bg-white p-4 shadow-2xl sm:max-w-md sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
@@ -67,7 +68,8 @@ export function StockPicker({ markets, value, onChange }: { markets: Market[]; v
               {!list.length && <li className="px-3 py-6 text-center text-sm text-mute">No stock found</li>}
             </ul>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

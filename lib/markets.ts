@@ -41,6 +41,18 @@ async function fetchDexStats(addrs: string[]): Promise<Map<string, Dex>> {
   return map;
 }
 
+/** Past-state reads can fail now and then on public RPCs; retry, and treat a result with every call failed as a failure. */
+async function historical<T extends { status: string }[]>(read: () => Promise<T>, tries = 3): Promise<T | null> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await read();
+      if (r.some((x) => x.status === "success")) return r;
+    } catch {}
+    await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+  }
+  return null;
+}
+
 /** Live market list: every Coinbase B20 stock that has a USDC Aerodrome CL pool with real liquidity. */
 export async function loadMarkets(): Promise<Market[]> {
   const tokens = (await fetchCoinbaseTokens()).filter((t) => (t.total_supply ?? 0) > 0 && !(t.paused_features ?? []).includes(0));
@@ -77,7 +89,7 @@ export async function loadMarkets(): Promise<Market[]> {
   ] as const);
   const [growthNow, growthThen, dayAgoBlock] = await Promise.all([
     client.multicall({ allowFailure: true, blockNumber: nowBlock.number, contracts: growthCalls }),
-    client.multicall({ allowFailure: true, blockNumber: dayAgo, contracts: growthCalls }).catch(() => null),
+    historical(() => client.multicall({ allowFailure: true, blockNumber: dayAgo, contracts: growthCalls })),
     client.getBlock({ blockNumber: dayAgo }),
   ]);
   const windowDays = Number(nowBlock.timestamp - dayAgoBlock.timestamp) / 86_400;

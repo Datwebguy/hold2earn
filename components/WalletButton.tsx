@@ -7,14 +7,19 @@ import { short } from "@/lib/format";
 
 export function WalletButton() {
   const { address, isConnected, chainId } = useConnection();
-  const { connect, connectors, isPending } = useConnect();
+  const { connect, connectors, isPending, error, reset } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const o = () => setOpen(true);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("h2e:connect", o);
-    return () => window.removeEventListener("h2e:connect", o);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("h2e:connect", o);
+      window.removeEventListener("keydown", esc);
+    };
   }, []);
 
   const label = (c: { id: string; name: string }) =>
@@ -46,7 +51,7 @@ export function WalletButton() {
 
   return (
     <div className="relative">
-      <button className="btn btn-primary !py-2 text-sm" onClick={() => setOpen((o) => !o)} disabled={isPending}>
+      <button className="btn btn-primary !py-2 text-sm" onClick={() => { reset(); setOpen((o) => !o); }} disabled={isPending}>
         {isPending ? "Connecting…" : "Connect"}
       </button>
       {open && (
@@ -66,8 +71,16 @@ export function WalletButton() {
                 <span className="text-xs text-mute">{o.sub}</span>
               </button>
             ))}
+            {!options.some((o) => o.c.id !== "coinbaseWalletSDK") && (
+              <p className="px-3 pt-1 pb-2 text-xs text-mute">Use MetaMask, Rainbow or Trust? Open this site in that wallet&apos;s own browser.</p>
+            )}
           </div>
         </>
+      )}
+      {error && !open && (
+        <p className="absolute right-0 z-50 mt-2 w-64 rounded-xl bg-white p-3 text-xs text-loss shadow-xl">
+          {/rejected|denied|closed/i.test(error.message) ? "Connection cancelled." : "Could not connect. Try again or pick another wallet."}
+        </p>
       )}
     </div>
   );
