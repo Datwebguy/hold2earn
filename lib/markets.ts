@@ -2,7 +2,7 @@ import { createPublicClient, http, getAddress, zeroAddress } from "viem";
 import { base } from "viem/chains";
 import { BASE_RPC, CL_FACTORY, COINBASE_STOCKS_API, MIN_TVL_USD, TICK_SPACINGS, USDC } from "./config";
 import { factoryAbi, poolAbi } from "./abis";
-import { tickToUsd } from "./clmath";
+import { tickToUsd, USDC_DECIMALS } from "./clmath";
 import type { Market } from "./types";
 
 type CbToken = {
@@ -66,6 +66,21 @@ export async function loadMarkets(): Promise<Market[]> {
       { address: pool, abi: poolAbi, functionName: "fee" },
     ] as const),
   });
+  // 3) what the pool actually PAID liquidity providers in the last 24h, read onchain (feeGrowthGlobal now vs 24h ago)
+  const nowBlock = await client.getBlock();
+  const probe = await client.getBlock({ blockNumber: nowBlock.number - 10_000n });
+  const blocksPerSec = 10_000 / Number(nowBlock.timestamp - probe.timestamp);
+  const dayAgo = nowBlock.number - BigInt(Math.round(86_400 * blocksPerSec));
+  const growthCalls = pools.flatMap(({ pool }) => [
+    { address: pool, abi: poolAbi, functionName: "feeGrowthGlobal0X128" },
+    { address: pool, abi: poolAbi, functionName: "feeGrowthGlobal1X128" },
+  ] as const);
+  const [growthNow, growthThen, dayAgoBlock] = await Promise.all([
+    client.multicall({ allowFailure: true, blockNumber: nowBlock.number, contracts: growthCalls }),
+    client.multicall({ allowFailure: true, blockNumber: dayAgo, contracts: growthCalls }).catch(() => null),
+    client.getBlock({ blockNumber: dayAgo }),
+  ]);
+  const windowDays = Number(nowBlock.timestamp - dayAgoBlock.timestamp) / 86_400;
   const dex = await fetchDexStats(Array.from(new Set(pools.map((p) => p.t.contract_address))));
 
   const best = new Map<string, Market>();
@@ -77,10 +92,18 @@ export async function loadMarkets(): Promise<Market[]> {
     const tvl = stats?.tvl ?? 0;
     if (tvl < MIN_TVL_USD) return;
     const priceUsd = tickToUsd(tick, p.t.decimals);
+    const g0 = growthNow[i * 2], g1 = growthNow[i * 2 + 1], h0 = growthThen?.[i * 2], h1 = growthThen?.[i * 2 + 1];
+    const Q128 = 2 ** 128;
+    const feePerLiquidityDayUsd =
+      g0.status === "success" && g1.status === "success" && h0?.status === "success" && h1?.status === "success"
+        ? ((Number((g0.result as bigint) - (h0.result as bigint)) / Q128) / 10 ** USDC_DECIMALS +
+            (Number((g1.result as bigint) - (h1.result as bigint)) / Q128 / 10 ** p.t.decimals) * priceUsd) / windowDays
+        : NaN;
+    const active = liq.result as bigint;
     const m: Market = {
       symbol: p.t.symbol, name: p.t.name.replace(/\s*\(Coinbase Tokenized Stock\)/i, ""), address: getAddress(p.t.contract_address), decimals: p.t.decimals,
       multiplier: p.t.multiplier ?? 1, icon: p.t.icon_url, pool: p.pool, tickSpacing: p.s, tick, priceUsd,
-      feePips: Number(fee.result), activeLiquidity: (liq.result as bigint).toString(), tvlUsd: tvl, volume24hUsd: stats?.vol24 ?? 0,
+      feePips: Number(fee.result), activeLiquidity: active.toString(), feePerLiquidityDayUsd, tvlUsd: tvl, volume24hUsd: stats?.vol24 ?? 0,
       navPrice: p.t.nav_price, navUpdatedAt: p.t.nav_price_updated_at ? Math.floor(Date.parse(p.t.nav_price_updated_at) / 1000) : undefined,
       updatedAt: Date.now(),
     };

@@ -7,7 +7,7 @@ const tick = Math.round(usdToTick(128.39, 8));
 const m: Market = {
   symbol: "NVDAc", name: "NVIDIA", address: "0xb20000000000000000000078ee7ce2fE4908108C", decimals: 8, multiplier: 1.0005,
   pool: "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC", tickSpacing: 10, tick, priceUsd: tickToUsd(tick, 8), feePips: 338,
-  activeLiquidity: "41510422752652", tvlUsd: 4_156_887, volume24hUsd: 27_000_000, updatedAt: Date.now(),
+  activeLiquidity: "41510422752652", feePerLiquidityDayUsd: 4.2e-10, tvlUsd: 4_156_887, volume24hUsd: 27_000_000, updatedAt: Date.now(),
 };
 
 describe("terms", () => {
@@ -26,8 +26,10 @@ describe("terms", () => {
     expect(t.feesPerDayInRangeUsd).toBeGreaterThan(0);
     expect(t.feesPerDayInRangePct).toBeLessThan(5);
   });
-  it("estimateFeesPerDay scales with share", () => {
-    expect(estimateFeesPerDay(1e6, 500, 1, 1)).toBeCloseTo(1e6 * 0.0005 * 0.5, 6);
+  it("estimateFeesPerDay = my liquidity x paid per liquidity, diluted by my own size", () => {
+    expect(estimateFeesPerDay(2, 1, 1)).toBeCloseTo(1, 9); // equal to existing liquidity: half the pool's fees
+    expect(estimateFeesPerDay(2, 1, 1e12)).toBeCloseTo(2, 6); // tiny next to the pool: no dilution
+    expect(Number.isNaN(estimateFeesPerDay(NaN, 1, 1))).toBe(true); // unknown stays unknown, never a made-up number
   });
 });
 

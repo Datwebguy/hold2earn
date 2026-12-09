@@ -158,8 +158,8 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
       {/* You earn */}
       <div className="mt-2 well earn-well flex items-center justify-between gap-3">
         <span className="text-sm text-mute">Estimated fees</span>
-        <span className="whitespace-nowrap text-2xl font-bold text-earn num" title="Only while the price is inside your range. Past fees don't promise future ones.">
-          {terms ? `~${usd(perDay)}` : "$0"}<span className="text-sm font-semibold text-mute"> /day in range</span>
+        <span className="whitespace-nowrap text-2xl font-bold text-earn num" title="What the pool paid in the last 24 hours, for your size. Only while the price is inside your range. Not a promise.">
+          {!terms ? "$0" : Number.isFinite(perDay) ? `~${usd(perDay)}` : "—"}<span className="text-sm font-semibold text-mute"> /day in range</span>
         </span>
       </div>
 
@@ -227,7 +227,7 @@ export function Builder({ market, picker, onConnect }: { market: Market; picker?
         )}
         <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-mute">
           <li><b className="text-fg">Selling by design.</b> If the stock rallies through your range, your stock is sold for dollars along the way. You can close any time, but what was sold stays sold.</li>
-          <li><b className="text-fg">Fees are not guaranteed.</b> They depend on how much traders buy and sell. The estimate uses the last 24 hours and can be far off.</li>
+          <li><b className="text-fg">Fees are not guaranteed.</b> They depend on how much traders buy and sell. The estimate repeats what this pool actually paid in the last 24 hours, so tomorrow can be very different.</li>
           <li><b className="text-fg">Market price.</b> Prices come from a market that trades 24/7. {navLive ? "The official reference price updates on weekdays." : "It is the weekend or a break in the official session, so the market can drift from the last official price."}</li>
           {nav.available && (
             <li>

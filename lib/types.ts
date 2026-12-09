@@ -11,6 +11,8 @@ export type Market = {
   priceUsd: number; // from pool tick
   feePips: number; // pool.fee() in 1e-6 (dynamic)
   activeLiquidity: string; // uint128 as string
+  /** USD the pool actually paid per unit of fee-earning liquidity over the last 24h (onchain feeGrowthGlobal). NaN if unknown. */
+  feePerLiquidityDayUsd: number;
   tvlUsd: number;
   volume24hUsd: number;
   navPrice?: number; // Chainlink NAV reference (not live)

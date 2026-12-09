@@ -17,14 +17,16 @@ export type Terms = {
 };
 
 /**
- * Estimated fees/day while price is INSIDE the range.
- *  share of fees ~ myL / (L_active + myL)   (assumes liquidity at those ticks ~ liquidity at spot)
- *  volume that trades while in range ~ trailing 24h volume
- * It is an estimate, not a promise: the fee tier is dynamic and volume varies.
+ * Fees/day while the price is INSIDE the range, from what the pool actually paid in the last 24h:
+ *   myL x (USD paid per unit of liquidity, onchain feeGrowthGlobal over 24h) x dilution
+ * Slipstream splits each swap fee across ALL active liquidity (staked or not); unstaked positions keep their
+ * share minus the pool's unstakedFee, and feeGrowthGlobal is already net of that cut.
+ * Dilution: adding myL to the active liquidity spreads the same fees over more liquidity.
+ * Not a promise: it repeats yesterday's trading, and fees only accrue while the price is in the range.
  */
-export function estimateFeesPerDay(volume24hUsd: number, feePips: number, myL: number, activeL: number): number {
-  const share = myL / (activeL + myL);
-  return volume24hUsd * (feePips / 1e6) * share;
+export function estimateFeesPerDay(feePerLiquidityDayUsd: number, myL: number, activeL: number): number {
+  if (!Number.isFinite(feePerLiquidityDayUsd) || myL <= 0) return NaN;
+  return myL * feePerLiquidityDayUsd * (activeL / (activeL + myL));
 }
 
 export function buildTerms(m: Market, amountTokens: number, lowerPct: number, upperPct: number): Terms | null {
@@ -33,7 +35,7 @@ export function buildTerms(m: Market, amountTokens: number, lowerPct: number, up
   const raw = BigInt(Math.floor(amountTokens * 10 ** m.decimals));
   const L = liquidityFromToken1(raw, range.tickLower, range.tickUpper);
   const proceeds = usdcIfFullySold(L, range.tickLower, range.tickUpper) / 10 ** USDC_DECIMALS;
-  const fees = estimateFeesPerDay(m.volume24hUsd, m.feePips, L, Number(m.activeLiquidity));
+  const fees = estimateFeesPerDay(m.feePerLiquidityDayUsd, L, Number(m.activeLiquidity));
   const collateralUsd = amountTokens * m.priceUsd;
   return {
     range,

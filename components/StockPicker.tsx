@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PRESETS } from "@/lib/clmath";
+import { buildTerms } from "@/lib/economics";
 import type { Market } from "@/lib/types";
 
-const feesPerDay = (m: Market) => (m.tvlUsd > 0 ? ((m.volume24hUsd * (m.feePips / 1e6)) / m.tvlUsd) * 100 : 0);
+const BALANCED = PRESETS.find((p) => p.id === "balanced")!;
+
+/** Same number the deposit card shows: fees/day for $1,000 in the Balanced range, from what the pool paid in the last 24h. */
+const feesPerDay = (m: Market) => {
+  const t = buildTerms(m, 1000 / m.priceUsd, BALANCED.lowerPct, BALANCED.upperPct);
+  return t && Number.isFinite(t.feesPerDayInRangePct) ? t.feesPerDayInRangePct : -1;
+};
 export const cleanName = (n: string) => n.replace(/,? (Corporation|Corp\.?|Inc\.?|Holdings?|Ltd\.?|plc)$/i, "");
 
 export function StockIcon({ m, size = 28 }: { m: Market; size?: number }) {
@@ -50,7 +58,7 @@ export function StockPicker({ markets, value, onChange }: { markets: Market[]; v
                       <span className="block truncate text-xs text-mute">{cleanName(m.name)}</span>
                     </span>
                     <span className="text-right num">
-                      <span className="block text-sm font-bold text-earn">{feesPerDay(m).toFixed(2)}%</span>
+                      <span className="block text-sm font-bold text-earn">{feesPerDay(m) >= 0 ? `${feesPerDay(m).toFixed(2)}%` : "—"}</span>
                       <span className="block text-[11px] text-mute">fees / day</span>
                     </span>
                   </button>

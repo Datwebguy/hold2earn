@@ -21,7 +21,7 @@ Every deposit shows its terms on one screen: **range, collateral, fees (estimate
 ### The honest economics
 - Out of range (price below your range) the position earns **nothing**. You simply still own the stock.
 - If the stock rallies through the range, the pool sells your tokens for USDC at prices inside the range. Above the range you hold only USDC and miss further upside. Ex-fees, the position never beats holding (this is tested: `tests/economics.test.ts`).
-- Fee income is an *estimate* from trailing 24h volume and the pool's dynamic fee; it is not a promise.
+- Fee income is an *estimate*: what the pool actually paid per unit of liquidity over the last 24 hours (`feeGrowthGlobal` now vs one day of blocks ago, read onchain), times your liquidity, diluted by your own size. It repeats yesterday; it is not a promise. An earlier volume-based estimate was audited against this and dropped (`scripts/check-fee-estimate.mts`).
 
 ## Verified onchain facts (Base mainnet)
 
